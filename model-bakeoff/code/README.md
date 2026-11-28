@@ -18,6 +18,20 @@ omega_p, lambda_D and v_t0:
 | `hotspot.py` | Tier 2 heated hot spot: truth plus all baselines, a priori and a posteriori. `python hotspot.py poisson` or `python hotspot.py none`; add `Nx Nv dt` for a truth-only convergence run. |
 | `make_figs.py` | All figures in the deck. |
 
+Added on 2026-11-28 (the files above are unchanged):
+
+| File | What it is |
+|---|---|
+| `evaluate.py` | Scores one closure class under the sprint rules as delivered. `python evaluate.py path/to/entry.py:ClassName` |
+| `evaluate_plus.py` | Scores one closure under the extended rules: solver floor, a posteriori at every output time, driven a priori for closures with memory, and a local-λ kernel baseline. Same usage. |
+| `harness.py` | Shared machinery for the two evaluators (entry loading, failure-safe fluid runs, scores, the linear tier). |
+| `oracle.py` | Runs the fluid solver with the true `q(x,t)` to measure the solver's own error; also saves the truth history used by `evaluate_plus.py`. `python oracle.py poisson`, `python oracle.py none`. |
+| `closures_extra.py` | Extra baselines for `evaluate_plus.py`: the delivered kernel under the name "fixed lambda", and a kernel with locally varying mean free path. |
+| `example_entry.py` | Smallest possible entry (Fourier's law), as a template. |
+
+Both evaluators need `python hotspot.py poisson` and `python hotspot.py none` first;
+`evaluate_plus.py` also needs the two `oracle.py` runs.
+
 Requirements: Python 3, NumPy, SciPy, Matplotlib. No compiled extensions.
 
 Run time on one core: the hot spot truth (256 x 256, t = 100) takes about 2 minutes. All

@@ -162,9 +162,10 @@ relevant design document until accepted.
 
 Round 1:
 
-- The five open items in Section 9 of `heat_flux_closure_benchmark.md` (harness
+- The four open items in Section 9 of `heat_flux_closure_benchmark.md` (harness
   oracle test, linear-kernel baseline, a posteriori scoring in time, a priori
-  protocol for closures with memory, velocity-boundary tolerance).
+  protocol for closures with memory). A velocity-boundary tolerance was
+  considered and dropped on 2026-11-28.
 - Hidden-set parameters, sprint dates, owners, and participants.
 - Whether non-closure methods are run as unranked black-box controls.
 - Whether the reference codes move into the package and results schema.

@@ -175,8 +175,30 @@ missing check for the hot spot.
 
 ## 9. Open items before launch
 
-*Proposed.* None of these is implemented. Items 1 and 2 affect what the
-scorecard means; the rest are definitions.
+*Proposed.* The sprint rules as delivered do not include any of these, and
+`code/evaluate.py` scores entries without them. `code/evaluate_plus.py`
+implements all four as an extended scoring, alongside the delivered one.
+Whether any of them becomes a sprint rule is open.
+
+First results from the extended harness (one run each, 2026-11-28, truth
+`256 × 256`, `Δt = 0.05`, fluid 256 cells; saved in `data/oracle_*.pkl` and
+`data/evalplus_MyClosure.pkl`):
+
+- Item 1. With the true `q`, the fluid solver's a posteriori error at
+  `t = 100` is 0.0008 (Poisson) and 0.0021 (field-free), against baseline
+  scores of 0.18 to 0.69. It falls with resolution: 0.0030, 0.0008, 0.0003 on
+  128, 256, 512 cells (Poisson) and 0.0090, 0.0021, 0.0008 (field-free). The
+  baseline scores are not solver error.
+- Item 2. A kernel with locally varying `λ` scores 0.35 a priori and 0.12 a
+  posteriori at `t = 100` (Poisson), and 0.37 and 0.10 (field-free), against
+  1.84 and 0.22, and 1.18 and 0.18, for the fixed-`λ` kernel. It costs about
+  12 times Fourier. This is one implementation, not checked for convergence.
+- Item 3. Per-time scores change the picture for the flux limiter: 0.05 at
+  `t = 10` rising to 0.69 at `t = 100` (Poisson).
+- Item 4. Under the driven protocol the Grad baseline scores 3.09 a priori
+  (Poisson) and 2.43 (field-free); it still fails a posteriori near `t = 8`.
+
+The four items:
 
 1. **Oracle test of the harness on the hot spot.** Feed the true `q(x,t)` from
    the kinetic run to `Moments3` as a closure and measure the error in `T`. This
@@ -194,9 +216,9 @@ scorecard means; the rest are definitions.
    defined Tier-0 answer from one snapshot (the Grad baseline starts from
    Fourier, hence "n/a"). Define a history protocol: drive `aux` with the truth
    sequence, then score `q`.
-5. **Velocity-boundary tolerance.** The `v` shift is periodic in `v`.
-   `hotspot.py` prints the tail ratio at `±v_max`; set an acceptance threshold
-   and check it on every truth run, including hidden cases.
+
+Dropped on 2026-11-28: a proposed acceptance threshold for the periodic
+velocity boundary. `hotspot.py` continues to print the tail ratio at `±v_max`.
 
 An earlier sixth item, that the codes' outputs, gates, and parameters did not
 follow the repository rules, was resolved on 2026-11-28 by adopting the codes'
