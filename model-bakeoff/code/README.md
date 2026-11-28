@@ -1,0 +1,44 @@
+# TEMPEST heat-flux closure sprint: reference codes
+
+Two codes share one model, the 1D1V Vlasov–Lenard–Bernstein (Dougherty) equation for
+electrons on an immobile uniform ion background, periodic in x, in units of
+omega_p, lambda_D and v_t0:
+
+    df/dt + v df/dx - E df/dv = nu d/dv[(v-u) f + T df/dv] + H(x,t) d2f/dv2,   dE/dx = 1 - n
+
+| File | What it is |
+|---|---|
+| `vlb.py` | Ground truth: solves the kinetic equation (spectral x and v shifts, TR-BDF2 conservative collisions, Strang splitting). |
+| `moments3.py` | The exact n, u, p moment equations of the same model plus a closure plug-in (`Closure` base class), finite volume + SSP-RK3. Also `a_priori()` for Tier 0. |
+| `closures.py` | Baselines: Fourier, flux-limited, linear kernel (LMV-type), Grad 4-moment (stateful example). |
+| `linear_theory.py` | Exact linear theory: Hermite-chain time evolution and the static kappa(k) continued fraction. |
+| `test_gates.py` | Landau damping and conservation gates. |
+| `gate_linear.py`, `conv.py` | VLB against exact linear theory; time-step convergence. |
+| `fluid_linear.py` | Baseline closures on the linear (Tier 1) problems. |
+| `hotspot.py` | Tier 2 heated hot spot: truth plus all baselines, a priori and a posteriori. `python hotspot.py poisson` or `python hotspot.py none`; add `Nx Nv dt` for a truth-only convergence run. |
+| `make_figs.py` | All figures in the deck. |
+
+Requirements: Python 3, NumPy, SciPy, Matplotlib. No compiled extensions.
+
+Run time on one core: the hot spot truth (256 x 256, t = 100) takes about 2 minutes. All
+the closure runs together take about a minute. The linear gate takes about 3 minutes.
+
+## Writing a closure
+
+```python
+from moments3 import Closure, Grid, Moments3
+
+class MyClosure(Closure):
+    name = "my-closure"
+    def heat_flux(self, grid, s, aux):
+        # s.n, s.u, s.T, s.p, s.E, s.t ; s.nu, s.lam = sqrt(T)/nu, s.kappaF = nT/(2 nu)
+        return -s.kappaF * grid.ddx(s.T)
+
+g = Grid(L=400.0, Nx=256, nu0=0.005, nu_model="coulomb", field="poisson")
+m = Moments3(g, MyClosure(), heating=...)   # same H(x,t) as the truth
+m.set_state(n=1.0, u=0.0, T=...)
+snaps = m.run(100.0, [10, 25, 50, 100])
+```
+
+Closures with memory or extra moments set `n_aux` and implement `init_aux` and
+`aux_rhs`; see `Grad4` in `closures.py`. Set `dt_limit` if your model is stiff.
