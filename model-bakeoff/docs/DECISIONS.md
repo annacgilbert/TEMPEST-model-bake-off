@@ -119,7 +119,58 @@ relevant design document until accepted.
 - Workstream assignments, the tracking tool, and the scorecard contents in
   `burton-sprint/docs/SPRINT_PLAN.md` remain proposals until recorded here.
 
+## 2026-11-28 — Heat-flux closure benchmark is the active design
+
+- The bake-off's active design is the heat-flux closure benchmark implemented
+  by the reference codes in `model-bakeoff/code/` and described in
+  `docs/heat_flux_closure_benchmark.md`: one 1D1V Vlasov–Lenard–Bernstein
+  ground truth, the exact three-moment fluid system, and the heat flux `q` as
+  the only closure.
+- The earlier multi-track design (Track A canonical systems, B1 dusty plasma,
+  B2 supernova, and the linked four-stage pipeline) was preliminary. Its
+  documents are retained as the long-range program and are not the plan of
+  record. This supersedes the 2026-08-08 "Mathematical program architecture"
+  and "Proposed application profile" entries and the 2026-08-31 entry as
+  statements of what is being built now.
+- Kept from the earlier entries: one common closure interface, both a priori
+  and a posteriori tests, separate scorecards with no single averaged score,
+  explicit information budgets, and reporting of failed runs.
+- Items marked *Proposed* in the design document, including everything in its
+  Section 9, are not decisions until recorded here.
+
+## 2026-11-28 — Bake-off working conventions
+
+- The conventions of the closure-sprint reference codes are the working rules
+  for `model-bakeoff/`, stated in `AGENTS.md` under "Bake-off conventions
+  (Round 1)".
+- Parameters live in the driver scripts; a run is specified by driver,
+  arguments, and code revision. There are no separate configuration files.
+- Drivers write pickles to `model-bakeoff/data/` and figures to
+  `model-bakeoff/figs/`; both are generated, git-ignored, and replaced on
+  re-running with the same arguments.
+- Gates are scripts that print measured against exact values; they are
+  compared by hand with the reference table in the design document.
+- Scores are printed by `make_figs.py` from the saved pickles.
+- This replaces, for the bake-off, the earlier rules requiring a committed
+  configuration file per experiment, a standard metrics schema, and no
+  overwriting of result directories. `hani-to-algorithms/` keeps those rules.
+- The `configs/`, `results/`, `scripts/`, `tests/`, and `src/` folders of
+  `model-bakeoff/` are scaffold from the earlier design and are not used by
+  Round 1.
+
 ## Open decisions
+
+Round 1:
+
+- The five open items in Section 9 of `heat_flux_closure_benchmark.md` (harness
+  oracle test, linear-kernel baseline, a posteriori scoring in time, a priori
+  protocol for closures with memory, velocity-boundary tolerance).
+- Hidden-set parameters, sprint dates, owners, and participants.
+- Whether non-closure methods are run as unranked black-box controls.
+- Whether the reference codes move into the package and results schema.
+
+Long-range program (not active):
+
 
 - Canonical solver choices for hard-sphere/Boltzmann and NLS/wave-kinetic
   tracks.

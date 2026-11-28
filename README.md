@@ -5,7 +5,7 @@ turbulent scales, plus the background material they share.
 
 | Folder | Project |
 |---|---|
-| [`model-bakeoff/`](model-bakeoff/) | Reproducible benchmark comparing classical limits, cumulant and memory closures, PINNs, neural operators, PINOs, learned closures, structured neural dynamics, and world models under a common evaluation harness. |
+| [`model-bakeoff/`](model-bakeoff/) | Reproducible closure benchmark. Round 1: one kinetic plasma model, its exact fluid moments, and the electron heat flux as the only closure; analytic, nonlocal, moment, memory, and learned closures compete through one interface. |
 | [`hani-to-algorithms/`](hani-to-algorithms/) | Proof-guided program and prospective paper turning the Deng--Hani--Ma cumulant and interaction-history structures into measurable diagnostics and numerical corrections. |
 | [`burton-sprint/`](burton-sprint/) | Three-week sprint on particle tracking, built on Justin Burton's dusty-plasma paper and his lab's raw camera video. Run as an exercise: the participants write the code. |
 | [`shared/`](shared/) | TEMPEST proposal, literature surveys, project brief, mathematical closure program, talk deck, and common figures. |

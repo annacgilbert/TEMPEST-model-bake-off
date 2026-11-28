@@ -1,5 +1,9 @@
 # First Concrete Deliverables
 
+> **Not the active design.** As of 2026-11-28 the plan of record is
+> [`heat_flux_closure_benchmark.md`](heat_flux_closure_benchmark.md). This document is kept as part of
+> the earlier long-range program; see Section 11 there for what carried over.
+
 Status: **Design sketch - implementation not authorized until specifications
 and owners are approved**
 

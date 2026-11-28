@@ -30,6 +30,11 @@ model-bakeoff/data/raw/*
 model-bakeoff/data/processed/*
 !model-bakeoff/data/processed/.gitkeep
 
+# Round 1 reference codes: generated pickles and figures
+model-bakeoff/data/*.pkl
+model-bakeoff/figs/*
+!model-bakeoff/figs/.gitkeep
+
 # Large or generated results; keep manifests, metrics, and final figures
 model-bakeoff/results/checkpoints/*
 !model-bakeoff/results/checkpoints/.gitkeep

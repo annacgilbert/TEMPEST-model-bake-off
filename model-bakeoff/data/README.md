@@ -1,7 +1,11 @@
 # Data directory
 
-Generated arrays and trajectories are local artifacts and are ignored by Git in
-`raw/` and `processed/`. Commit a manifest under `manifests/` for every dataset.
-Each manifest should include provenance, configuration hashes, code revision,
-units, shapes, checksums, split membership, and generation status.
+The drivers in `../code/` write their pickles here (`gate_linear.pkl`,
+`fluid_linear.pkl`, `hotspot_<field>_<Nx>_<Nv>_<dt>.pkl`). Each pickle holds
+the grids, the truth snapshots, the closure runs, and the run parameters.
 
+The pickles are generated products. They are git-ignored, replaced when a
+driver is re-run with the same arguments, and rebuilt by running the drivers.
+
+The `raw/`, `processed/`, and `manifests/` subfolders are scaffold from the
+earlier design and are not used by Round 1.

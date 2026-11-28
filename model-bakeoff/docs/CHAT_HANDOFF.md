@@ -81,3 +81,9 @@ The active program documents are
 `first_concrete_deliverables.md`, `benchmark_specification.md`,
 `information_budgets.md`, `evaluation_protocol.md`, and the revised
 `benchmark_options_memo.md` in this directory.
+
+## Update, 2026-11-28
+
+The active design is now `heat_flux_closure_benchmark.md`, built on the
+reference codes in `../code/`. The documents listed above describe the earlier
+long-range program and are not the plan of record.

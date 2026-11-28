@@ -150,6 +150,11 @@ For every scale transition, also ask:
 
 ## Current phase
 
+Update, 2026-11-28: for `model-bakeoff/`, the active design is the heat-flux
+closure benchmark in `model-bakeoff/docs/heat_flux_closure_benchmark.md`. The
+paragraph below and the architecture described in this brief are the earlier
+long-range program and are not the bake-off's plan of record.
+
 Mathematical-program and benchmark design. The two-layer architecture is a
 binding project direction, as are the linked scale-transition pipeline and
 target-specific scorecards. Canonical solvers, dusty-plasma reference physics,

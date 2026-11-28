@@ -1,86 +1,79 @@
 # TEMPEST Model Bake-Off
 
-A reproducible mathematical and computational benchmark for understanding how
-closure emerges—and fails—across microscopic, kinetic, fluid, and turbulent
-scales. The project combines theorem-faithful canonical systems with TEMPEST
-application profiles, then compares classical limits, cumulant and memory
-closures, PINNs, neural operators, PINOs, learned closures, structured neural
-dynamics, and world models.
+A reproducible benchmark for closure models. The active round asks one
+question: given the exact fluid equations of a kinetic plasma model, how well
+does a candidate closure supply the one missing term, the electron heat flux?
 
-The program architecture now has two layers: canonical mathematical validation
-and application-specific physics. The TEMPEST profiles are a dusty-plasma
-many-body closure ladder and a core-collapse-supernova turbulence closure that
-transfers volume- or angle-averaged information from 3D simulations into a
-reduced 1D carrier. Specific solvers, estimators, parameter ranges, profile
-activation decisions, and acceptance thresholds remain open.
+## Round 1: the heat-flux closure benchmark
 
-## Experimental pipeline
+Everyone shares one kinetic equation, the 1D1V Vlasov–Lenard–Bernstein
+(Dougherty) model for electrons on immobile ions. Its density, momentum, and
+energy moments are exact, so the fluid model has a single unknown, the heat
+flux `q`. An entry is a Python class that returns `q` from the fluid state
+`(n, u, T, E)`; it never sees the distribution function.
 
-The bake-off is a linked closure pipeline, not a flat architecture leaderboard.
-For each reduction it declares the retained state, eliminated information,
-classical operator, exact or estimated closure defect, and available
-information. Verified ensembles then support four connected experiments:
+Entries are scored three ways, reported separately:
 
-1. effective interaction discovery;
-2. particle-to-kinetic reduction;
-3. kinetic-to-moment closure; and
-4. transfer of validated diagnostics and design principles to a 3D-to-1D
-   core-collapse-supernova turbulence closure.
+1. a priori: error in `q` on ground-truth snapshots;
+2. a posteriori: error in `T(x,t)` after the closure is run inside the fluid
+   solver, on a linear relaxation problem and a heated hot spot (with and
+   without the electric field);
+3. cost relative to Fourier's law.
 
-Candidates are tested on held-out targets and after solver embedding, then
-reported through separate accuracy/identifiability, dynamics, physical
-validity, limit/transfer, and cost scorecards. The proposed dusty-plasma sweep
-uses wake relaxation, density, and forcing history to locate when pairwise,
-many-particle contextual, and finite-memory models become necessary. The
-canonical end-to-end description is
-[`docs/experimental_pipeline.md`](docs/experimental_pipeline.md).
+Hidden test cases decide the ranking. Analytic, nonlocal, moment, memory, and
+learned closures are all admissible and are ranked together because they
+approximate the same object.
 
-## Evaluation harness
+The design is in
+[`docs/heat_flux_closure_benchmark.md`](docs/heat_flux_closure_benchmark.md).
+The reference codes and their own README are in [`code/`](code/). The sprint
+deck is `../shared/references/The_Heat_Flux_Closure_Sprint.pdf`.
 
-We built an evaluation harness for computational closure methods: a fixed suite
-of test problems and forcing regimes, a common interface through which any
-closure model—analytic, learned, or hybrid—is invoked, and a standardized
-battery of accuracy, stability, and cost metrics computed uniformly across
-candidates. The harness separates the science (the closures) from the
-scaffolding (data handling, integration, scoring), so that adding a new method
-requires implementing one interface, and every reported comparison is
-reproducible and fair by construction.
+## Earlier design
 
-Direct rankings are restricted to candidates that approximate the same
-mathematical object under a declared information budget.
+Before the reference codes existed, the bake-off was designed as a two-layer
+program: theorem-faithful canonical systems (hard particles to Boltzmann,
+nonlinear waves to wave kinetics, Boltzmann to fluid) and two application
+profiles (a dusty-plasma ladder and a supernova 3D-to-1D closure). Those
+documents remain in `docs/` as the long-range program and are marked as not
+active. Section 11 of the design document says what was kept, what was
+deferred, and what moved to `../hani-to-algorithms/`.
 
 ## Repository map
 
-- `docs/`: deliverable sketches, benchmark specifications, decisions, meeting
-  memo, and report.
+- `code/`: the Round 1 reference codes (kinetic ground truth, 3-moment
+  harness, baseline closures, gates, figures), kept as delivered.
+- `docs/`: the active design (`heat_flux_closure_benchmark.md`), the decision
+  log, and the earlier long-range design documents.
 - `../shared/`: TEMPEST-wide material used by all three projects: the proposal
   and background sources (`references/`), the project brief and mathematical
   closure program (`docs/`), and the talk deck (`presentations/`).
-- `configs/`: version-controlled physics, data, model, and experiment settings.
-- `src/tempest_bakeoff/`: reusable simulation, modeling, and evaluation code.
-- `scripts/`: thin command-line entry points.
-- `tests/`: numerical, physical, interface, and reproducibility checks.
-- `data/`: local generated data and committed manifests.
-- `results/`: metrics, manifests, figures, and local checkpoints.
-- `notebooks/`: exploratory analysis; production logic belongs in `src/`.
+- `data/`: pickles written by the drivers in `code/` (generated, git-ignored).
+- `figs/`: figures written by `code/make_figs.py` (generated, git-ignored).
+- `configs/`, `results/`, `scripts/`, `tests/`, `src/tempest_bakeoff/`,
+  `notebooks/`: scaffold from the earlier design; placeholders, not used by
+  Round 1.
+
+The working conventions for parameters, outputs, gates, and scores are in
+`../AGENTS.md` under "Bake-off conventions (Round 1)".
 
 Sibling projects in this repository: [`../hani-to-algorithms/`](../hani-to-algorithms/)
 (proof-guided program translating Hani's cumulants, time layers, molecules,
 and gardens into computational diagnostics) and
 [`../burton-sprint/`](../burton-sprint/) (dusty-plasma image-stack sprint).
 
-## Initial workflow
+## Workflow
 
-1. Review `../shared/docs/mathematical_closure_program.md` and
-   `docs/experimental_pipeline.md`, then
-   `docs/first_concrete_deliverables.md` and
-   `docs/supernova_application_profile.md`.
-2. Complete the mathematical-to-computational translation and the supernova
-   3D-to-1D closure mapping before selecting model architectures.
-3. Complete `docs/benchmark_specification.md`,
-   `docs/information_budgets.md`, and `docs/evaluation_protocol.md`.
-4. Record binding scientific choices in `docs/DECISIONS.md`.
-5. Only then implement canonical reference generators and model families.
+1. Read `docs/heat_flux_closure_benchmark.md` and `code/README.md`.
+2. Run the gates in `code/` before trusting any score (`test_gates.py`,
+   `gate_linear.py`).
+3. Write a closure against `moments3.Closure`; compare it with the baselines
+   in `closures.py` on the public problems.
+4. Record binding choices in `docs/DECISIONS.md`. The open items that must be
+   settled before launch are listed in Section 9 of the design document.
+
+The reference codes need Python 3 with NumPy, SciPy, and Matplotlib, and run
+from inside `code/`.
 
 ## Development setup
 
@@ -92,4 +85,5 @@ python -m pip install -e '.[dev]'
 pytest
 ```
 
-The package and command-line scripts are placeholders at this scaffold stage.
+The package, its tests, and the command-line scripts in `scripts/` are
+placeholders. They do not exercise the Round 1 codes.
