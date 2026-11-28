@@ -486,11 +486,13 @@ the coefficients $c_{m,n}$ are $C^1$ on $[0,T]\times\R^{2d}$; they may
 depend on the initial data as parameters. Suppose that, with $v_0$ the
 initial velocity,
 \[
-  |c_{m,n}(t,z)|\le C_\Phi(1+|v-v_0|)\quad\text{on }[0,T]\times\R^{2d},
+  |c_{m,n}(t,z)|\le C_\Phi(1+|v-v_0|)\quad\text{on }[0,T]\times\R^{2d}
+  \ \text{ for }(m,n)\ne(0,0),
   \qquad
-  \E\int_0^T|\cK\Phi|(t,Z_t,b_t)\,\dd t<\infty .
+  \E\int_0^T|\cK\Phi|(t,Z_t,b_t)\,\dd t<\infty ,
 \]
-Then
+and $\E|c_{0,0}(0,Z_0)|<\infty$ (no growth condition is imposed on
+$c_{0,0}$, which may be, for instance, $|v-v_0|^2$). Then
 \[
   \E\Phi(T,Z_T,b_T)-\E\Phi(0,Z_0,b_0)=\E\int_0^T(\cK\Phi)(t,Z_t,b_t)\,\dd t .
 \]
@@ -504,7 +506,7 @@ $\sum_k2\gamma_k\partial_{b_k}\partial_{\bar b_k}\Phi$ because
 $\dd\langle\tilde B_k,\overline{\tilde B_k}\rangle=\dd t$ and
 $\dd\langle\tilde B_k,\tilde B_k\rangle=0$. The drift is $\cK\Phi$. The
 stochastic integral has integrands $\sqrt{2\gamma_k}\,\partial_{b_k}\Phi$ and
-conjugates, bounded by $CC_\Phi(1+|v_t-v_0|)(1+|b_t|)^{5}$. Since
+conjugates, which do not involve $c_{0,0}$ and are bounded by $CC_\Phi(1+|v_t-v_0|)(1+|b_t|)^{5}$. Since
 $|v_t-v_0|\le\eps\int_0^t\Gamma(b_s)\dd s$ and $\fm_{12}<\infty$, H\"older's
 inequality (exponents $6$ and $6/5$) shows that these are square integrable
 on $[0,T]\times\Omega$, so the stochastic integral is a martingale with
@@ -546,7 +548,9 @@ Lemma~\ref{lem:calc}(b), which is an identity between coefficients,
     +\eps^3\cG R_2g=\eps^2Lg+\eps^3\cG R_2g .
 \]
 Lemma~\ref{lem:dynkin} applies ($\Phi$ does not depend on $t$ or $X$, $v_0$
-is a parameter measurable at time $0$, and $\cK\Phi$ is integrable by the
+is a parameter measurable at time $0$, the coefficients other than
+$c_{0,0}=|w|^2$ grow at most linearly in $w$, $c_{0,0}$ vanishes at time
+$0$, and $\cK\Phi$ is integrable by the
 bounds just listed and the trivial bound on $w$). Let $y(t)=\sup_{s\le
 t}(\E|w_s|^2)^{1/2}$, finite by the trivial bound, and write
 $\fm=\fm_6^{1/2}$. Since $\Phi(0)=\eps^2R_2g(v_0,b_0)$ and by
@@ -597,8 +601,15 @@ solution is differentiable in the initial point to all orders in every
 $L^p$; the derivative processes solve the linear equations obtained by
 formal differentiation, are continuous in $(r,z)$ in $L^p$, and have
 $p$-th moments bounded by $C e^{cr}$ uniformly in $z$ (Gr\"onwall and
-Burkholder--Davis--Gundy on those linear equations). This is classical;
-see Kunita~\cite{Kunita} or Friedman~\cite{Friedman}. The chain rule under
+Burkholder--Davis--Gundy on those linear equations). No ellipticity is
+needed, and $\sigma$ is the explicit smooth factor of
+Proposition~\ref{prop:L}(d), not a matrix square root of $D$. This is
+classical; see Kunita~\cite{Kunita} or Friedman~\cite{Friedman}. It is
+quoted, not reproved: the precise theorems in these books (differentiability
+to order $m\le8$ with $L^p$-continuous derivative processes, for
+coefficients of linear growth with bounded derivatives) were not checked
+against the sources, so part (a) is an assumption of this note in the sense
+of Section~1. The chain rule under
 the expectation gives the representation, with $J_{\alpha,\beta}$
 polynomials in the derivative processes, and hence the bound; joint
 continuity follows from the continuity of $\partial^\beta g$, of the paths,
@@ -889,7 +900,13 @@ $\nabla_vu(\tau,z_0)$ is continuous in $\tau$, so there is $\tau_1$ with
 $\delta v\cdot\nabla_vu(\tau,z_0)\ge\kappa|\delta v|^2/2$ on $[0,\tau_1]$.
 By Theorem~\ref{thm:kin}(b), for $\tau\in(0,\tau_1]$,
 $\langle f^\eps_\tau-S_\tau\delta_{z_0},\psi\rangle\ge
-\eps\kappa|\delta v|^2/2-C\eps e^{-\gamma_*\tau/\eps^2}-C\eps^2$.
+\eps\kappa|\delta v|^2/2-C\eps e^{-\gamma_*\tau/\eps^2}-C\eps^2$. For the
+rate $\eps^2$: in the setting of Proposition~\ref{prop:uniform} with
+$\mathfrak B_\infty\ne0$ and $f_0=\delta_{v_0}$, choose $\xi$ with
+$\xi\cdot\mathfrak B_\infty\xi\ne0$ and $\psi(v)=\kappa\cos(\xi\cdot(v-v_0))$;
+then $P_\tau(\mathfrak B_\infty:\nabla^2\psi)(v_0)
+=-\kappa\,\xi\cdot\mathfrak B_\infty\xi\,e^{-\tau\xi\cdot D\xi}\ne0$, so the
+$\eps^2$ term of that proposition does not vanish.
 \end{proof}
 
 The differential form of the defect, the residual of the closed equation
@@ -1201,8 +1218,12 @@ $u(1,v_0)$ by less than $2\times10^{-5}$ in the two models below
 of \eqref{eq:limit} (step $1/200$, $9.6\times10^5$ paths) agrees with the
 grid within its standard error in the broad model
 ($-5\times10^{-4}\pm8\times10^{-4}$ and $2\times10^{-5}\pm4\times10^{-4}$)
-and within $2.5$ s.e.\ in the sharp one; its step error, estimated by
-doubling the step, is at most $1.7\times10^{-3}$. In $d=2$ only
+and within $2.6$ s.e.\ in the sharp one; its step error, estimated by
+doubling the step, is at most $1.7\times10^{-3}$ for the bounded
+observables ($2.6\times10^{-3}$ for the unbounded $v$). This estimate is a
+difference of two independent runs, each with standard error up to
+$8\times10^{-4}$, so it is an indication of size, not a resolved value. In
+$d=2$ only
 Euler--Maruyama is used, with estimated step error at most
 $2.2\times10^{-3}$.
 
@@ -1239,17 +1260,29 @@ on the grid:
 \end{tabular}
 \end{center}
 The particle selects $\theta=1$ by several hundred standard errors, and the
-error is $\eps^2K_2$ with the predicted $K_2$: the measured ratio is within
-$1.5$ standard errors of $K_2$ in five of the six entries and $2.7$ standard
-errors away for $e^{-v^2/2}$ at $\eps=0.5$, where the $O(\eps^3)$ remainder
-is not negligible. $K_2$ is $-0.0044+0.0746$ for $\tanh v$ and
+error is of size $\eps^2$ with a coefficient compatible with the predicted
+$K_2$: the measured ratio is within $1.5$ standard errors of $K_2$ in five
+of the six entries and $2.7$ standard errors away for $e^{-v^2/2}$ at
+$\eps=0.5$, where the higher-order remainder (of order $\eps^4$ in the
+stationary ensemble, since the law of $v$ is even in $\eps$ by the symmetry
+$b\mapsto-b$) is not negligible. This is a weak test of $K_2$: the standard
+errors of the ratio are $4$ to $18$ per cent of $K_2$ for $e^{-v^2/2}$, so
+these runs cannot exclude a coefficient that differs from $K_2$ by that
+much at these $\eps$. $K_2$ is $-0.0044+0.0746$ for $\tanh v$ and
 $-0.0408+0.0199$ for $e^{-v^2/2}$ (generator part plus terminal part
-$-P_\tau B\psi$); on the coarser grid it is $0.0687$ and $-0.0214$. The
+$-P_\tau B\psi$); on the coarser grid it is $0.0687$ and $-0.0214$. For
+$\tanh v$ the generator part is small, so that column tests essentially
+only the terminal term $B$. (A deterministic solve of the exact backward
+equation, done in review and \emph{not} part of the saved results, gave
+ratios near $-0.018$ for $e^{-v^2/2}$ at these three $\eps$, approaching
+$K_2$ only for $\eps\lesssim0.1$.) The
 position-dependent observable $\cos X$, $X=\eps^2x$, differs from its
 Euler--Maruyama limit value $0.3520\pm0.0006$ by $-0.0448$, $-0.0260$,
 $-0.0143$ (s.e.\ $0.0007$): ratios to $\eps^2$ of $-0.18$, $-0.21$,
-$-0.23$, consistent with Theorem~\ref{thm:kin}(c) given the reference's
-step error of $0.0015$.
+$-0.23$. This is compatible with an $O(\eps^2)$ error as in
+Theorem~\ref{thm:kin}(c), given the reference's step error of about
+$0.0015$, but it is not a quantitative test: $K_2$ for $\cos X$, which
+involves $B_X$, is not computed in the saved results.
 
 ``Sharp'' model: $k=(1,-0.7,1.6)$, $\gamma=(0.6,0.9,0.5)$, same $\omega$,
 $\varphi=(1.2,1,0.8)$, $1.2\times10^6$ samples. Limit values:
@@ -1266,11 +1299,16 @@ $\theta=2$: $(0.15552,0.70812)$.
   \multicolumn{2}{r}{predicted $K_2$} & $-0.100$ & & $-0.165$ \\
 \end{tabular}
 \end{center}
-Again $\theta=1$ is selected and the error decreases at least as fast as
-$\eps^2$, but the asymptotic coefficient is \emph{not} reached for
-$\tanh v$ (the measured ratio has not yet changed sign). This is the
-non-uniformity in $\gamma$ listed in Section~1: the next terms carry
-powers of $\eps^2k^2/\gamma^3$, about $0.6$ at $\eps=0.1768$ here. The
+Again $\theta=1$ is selected and the error decreases with $\eps$: faster
+than $\eps^2$ for $\tanh v$, and more slowly than $\eps^2$ over this range
+for $e^{-v^2/2}$ (the ratio grows in modulus from $0.098$ to $0.148$,
+towards the predicted $-0.165$). The asymptotic coefficient is \emph{not}
+reached for $\tanh v$ (the measured ratio has not yet changed sign). This
+is the non-uniformity in $\gamma$ listed in Section~1: heuristically the
+next terms carry powers of $\eps^2k^2/\gamma^3$, about $0.6$ at
+$\eps=0.1768$ here; this parameter is only indicative and understates the
+pre-asymptotic range, since the higher terms also carry higher derivatives
+of the observable. The
 sharp-model rows are therefore a test of the limit and of the bound, not of
 $K_2$.
 
@@ -1305,15 +1343,15 @@ $0.0012$ in the four columns):
   & $\tanh v_1$ & $\tanh v_2$ & $e^{-|v|^2/2}$ & $v_2$ (unbounded) \\ \hline
   limit, drift $\nabla\cdot D+c$ (Proposition~\ref{prop:L}) & 0.1191 & $-0.2258$ & 0.4118 & $-0.4171$ \\
   limit, drift $\nabla\cdot D$ only & 0.1154 & $-0.0017$ & 0.4311 & $-0.0049$ \\
-  limit, no drift & 0.0951 & $-0.0004$ & 0.3737 & $-0.0018$ \\ \hline
-  particle, $\eps=0.5$ & 0.1211 & $-0.2074$ & 0.4288 & $-0.3708$ \\
+  limit, no drift & 0.0951 & $-0.0004$ & 0.3736 & $-0.0018$ \\ \hline
+  particle, $\eps=0.5$ & 0.1211 & $-0.2073$ & 0.4288 & $-0.3708$ \\
   particle, $\eps=0.3536$ & 0.1197 & $-0.2168$ & 0.4200 & $-0.3952$ \\
   particle, $\eps=0.25$ & 0.1195 & $-0.2202$ & 0.4158 & $-0.4041$ \\
 \end{tabular}
 \end{center}
 The particle converges to the limit with the drift $c$ and is far from
-both alternatives; the errors in $\tanh v_2$ ($0.0184$, $0.0090$, $0.0056$)
-and in $e^{-|v|^2/2}$ ($0.0170$, $0.0082$, $0.0040$) are $0.07\,\eps^2$ to
+both alternatives; the errors in $\tanh v_2$ ($0.0185$, $0.0091$, $0.0056$)
+and in $e^{-|v|^2/2}$ ($0.0171$, $0.0083$, $0.0041$) are $0.065\,\eps^2$ to
 $0.09\,\eps^2$. The mean of $v_2$ is outside the hypotheses ($\psi$
 unbounded) and is shown only for interpretation.
 

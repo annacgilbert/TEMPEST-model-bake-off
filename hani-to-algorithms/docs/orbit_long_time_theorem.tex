@@ -86,7 +86,9 @@ $|w_\tau|\lesssim\eps\tau$. The following is proved here.
     $(Y, N^{1/3}w)$ converges in law in $C([0,S])$ to the Kolmogorov
     diffusion. On $t = TN$ the velocity $w$ converges in law in $C([0,T_0])$
     to the diffusion with generator $D(v_0+v):\nabla_v^2 + \beta(v)\cdot\nabla_v$,
-    which is not Gaussian. These two proofs use the martingale decomposition
+    whose law differs from the Kolmogorov (constant-$D$) law in general, for
+    instance whenever $\beta(0)\ne0$ (that it is not Gaussian is expected for
+    non-constant $D$ but is not proved here). These two proofs use the martingale decomposition
     of Theorem~\ref{thm:apriori} and two classical limit theorems quoted from
     the literature; no rate is obtained.
 \end{itemize}
@@ -368,6 +370,8 @@ $\bigl|\E|w_\tau|^2 - 2\eps^2\tau\,\tr D\bigr|
 For $1\le\tau\le\eps^{-2}$, (ii) reads $\nrm{w_\tau}{r}\le3C_r\,\eps\sqrt\tau$,
 against $\eps\tau M_r$ in the a priori lemma of the first note, and (iii) reads
 $\E|w_\tau|^2 = 2\eps^2\tau\,\tr D\,\bigl(1 + O(\tau^{-1/2} + \eps\sqrt\tau)\bigr)$.
+The rate $\tau^{-1/2}$ in (iii) is what the proof gives and is not claimed
+to be sharp (in Section~\ref{sec:num}, (A$''$), the deficit decays faster).
 The bound (ii) holds for all times; it is diffusive up to $\tau\sim\eps^{-2}$,
 where the drift term $\eps^2\tau$ becomes comparable (and is genuinely
 present, see Theorem~\ref{thm:kinetic}).
@@ -476,9 +480,11 @@ $\E e^{iq\cdot Y_t} = \exp(-\tfrac13s^3q\cdot Dq) + O(N^{-1/3})$.
 Take $p = \eps^{-2/3}\pi$ in \eqref{eq:joint}. Then
 $P\le R\eps^{-2/3}$, $X\le R(1+S)\eps^{-2/3}$, and by
 Theorem~\ref{thm:apriori}, $\bar\omega\le C(1+\sqrt S+S)\eps^{2/3}$. Hence
-$\mathcal{B}\le C\eps^{2/3}$ and, term by term,
-$t\mathcal{E}\le C_{S,R}\,\eps^{-2/3}\bigl(\eps^{4/3} + \eps^{4/3}
-+ \eps^{5/3} + \eps^{2} + \eps^{4/3} + \eps^{5/3}\bigr)\le C_{S,R}\,\eps^{2/3}$.
+$\mathcal{B}\le C\eps^{2/3}$ and, term by term in the order of the eight
+terms of $\mathcal{E}$,
+$t\mathcal{E}\le C_{S,R}\,\eps^{-2/3}\bigl(\eps^{4/3} + \eps^{4/3} + \eps^{2}
++ \eps^{4/3} + \eps^{5/3} + \eps^{2} + \eps^{4/3} + \eps^{5/3}\bigr)
+\le C_{S,R}\,\eps^{2/3}$.
 \end{proof}
 
 \begin{corollary}[Natural scaling: valid for $1\ll t\ll N$]\label{cor:natural}
@@ -548,7 +554,8 @@ both sides are small. The statement with content at long times is
 Corollary~\ref{cor:natural}: the \emph{rescaled} displacement is Gaussian for
 $1\ll t\ll N$, with relative error $O(1/t + \eps\sqrt t)$.
 Theorem~\ref{thm:first} shows both error terms are attained, and
-Theorem~\ref{thm:kinetic} shows the Gaussian law is false at $t\sim N$.
+Theorem~\ref{thm:kinetic} shows that the Gaussian formula with constant $D$
+fails at $t\sim N$ in general (for instance whenever $\beta(0)\ne0$).
 \end{remark}
 
 \subsection{Correctors and the residual}
@@ -894,12 +901,14 @@ such that for
   \Phi = 1 + S_2 + \Phi_1 + \Phi_2 + \Phi_3 + \Phi_4
 \]
 $\cR[\Phi]$ is a finite sum of graded terms each of whose grades $(I,J)$
-satisfies
+satisfies $J\ge0$ and
 \begin{equation}
   I\ge5,\quad\text{or}\quad I\ge3\ \text{and}\ J\ge1,\quad\text{or}\quad
   I\ge2\ \text{and}\ J\ge2 .
   \label{eq:goodgrades}
 \end{equation}
+(The condition $J\ge0$ holds for every grade listed in the proof below; it is
+used in the proof of Theorem~\ref{thm:first} together with $\lambda_2\le1$.)
 \end{proposition}
 
 \begin{proof}
@@ -992,8 +1001,8 @@ satisfies \eqref{eq:goodgrades}.
 Apply Lemmas~\ref{lem:R} and~\ref{lem:dynkin} to $\Phi$ of
 Proposition~\ref{prop:exp} on $[0,t]$, with $p=0$.
 
-\emph{Residual.} By Lemma~\ref{lem:size} and \eqref{eq:goodgrades}, since
-$\lambda_1,\lambda_2\le1$,
+\emph{Residual.} By Lemma~\ref{lem:size}, \eqref{eq:goodgrades} and $J\ge0$,
+since $\lambda_1,\lambda_2\le1$,
 \[
   \int_0^t\E|\cR[\Phi]|\,\dd\tau
   \le C_R\bigl(\lambda_1^3 + \lambda_1\lambda_2 + \lambda_2^2\bigr)
@@ -1018,7 +1027,7 @@ $|\E[U_0\Phi]_{\tau=t} - \E e^{iq\cdot Y_t}|\le C_Rt^{-3/2}$. \qed
 $q\cdot Y^{(1)}_t$ is exactly Gaussian with the variance of the proposition on the first iterate in
 the first note; this reproduces term (a) and requires the quartic terms to
 cancel, which is Lemma~\ref{lem:Q4}.
-(2) Terms (b), (c) agree with the first two cumulants computed directly from
+(2) Terms (b), (c) agree with the first and third cumulants computed directly from
 $\dd w = \eps^2\beta\,\dd\tau + \eps\sqrt{2D(v_0+w)}\,\dd W$
 (Remark~\ref{rem:terms}).
 (3) For one mode in $d=1$ with generic complex $f$, the statement of
@@ -1123,7 +1132,7 @@ $\mathsf{W}\mapsto(\int_0^\cdot\mathsf{W},\mathsf{W})$ is continuous on
 $C([0,S])$, the pair converges.
 \end{proof}
 
-\begin{theorem}[Kinetic time: the limit is not Gaussian]\label{thm:kinetic}
+\begin{theorem}[Kinetic time: the limit is not the Kolmogorov diffusion]\label{thm:kinetic}
 Let $v^\eps_T = w_{T\eps^{-2}}$. For every $T_0>0$, as $\eps\to0$, $v^\eps$
 converges in law in $C([0,T_0];\mathbb{R}^d)$ to the diffusion $V$ with
 $V_0=0$ and generator
@@ -1201,10 +1210,12 @@ $t^{-1}\cdot\frac12\kappa\cdot\sD_2\kappa
 up to $O(t^{-3/2}+\eps+\eps^2t)$: it is \emph{smallest}, of order
 $\eps^{2/3} = N^{-1/3}$, at $t\sim\eps^{-2/3} = N^{1/3}$, and grows like
 $\eps\sqrt t = (t/N)^{1/2}$ after that. (3) At $t = TN$ it is of order one:
-by Theorem~\ref{thm:kinetic} the velocity is $V_T$, whose law is Gaussian for
-all $T$ only in degenerate cases (for instance, if $\beta(0)\ne0$ then
+by Theorem~\ref{thm:kinetic} the velocity is $V_T$, whose law is not the
+Kolmogorov law in general (for instance, if $\beta(0)\ne0$ then
 $\E V_T = T\beta(0) + O(T^{3/2})\ne0$ for small $T$, while the Kolmogorov law
-is centred).
+is centred). This argument separates the law of $V_T$ from the centred
+Kolmogorov law only; that $V_T$ is not Gaussian at all is expected whenever
+$D(v)$ is not constant, but it is not proved in this note.
 So the breakdown time of the Gaussian law is the kinetic time $t\sim N$, not
 an intermediate time, and the first correction has the coefficients of
 Theorem~\ref{thm:first}. In the three-scale picture of
@@ -1238,8 +1249,10 @@ $\nabla_v\cdot D = (0.6146,0.1662)$.
 
 \emph{Scheme.} Over a step $h$ the amplitudes $b_k$ and the integrals
 $\int_0^hb_k$, $\int_0^h(h-\sigma)b_k(\sigma)\dd\sigma$ are sampled exactly;
-the phase $e^{ik\cdot Y}$ is advanced within the step to first order in
-$k\cdot w\,h$. $h=0.2$ unless stated. The discretization error is not zero;
+in the velocity update the phase $e^{ik\cdot Y}$ is advanced within the step
+to first order in $k\cdot w\,h$; the position update uses the phase at the
+start of the step. The simulation arithmetic is single precision (float32).
+$h=0.2$ unless stated. The discretization error is not zero;
 it is assessed by the run with $h=0.1$ below. Monte Carlo standard errors
 (s.e.) are one standard deviation of the mean and are separate from the
 theoretical error terms.
@@ -1260,9 +1273,9 @@ is the bracketed prediction of Theorem~\ref{thm:first}.
 \end{tabular}
 \end{center}
 At $s\approx1$ the modulus of (measured $-$ Gauss) is $0.0368$, $0.0169$,
-$0.0098$ for $N = 10^3,10^4,10^5$: ratios $2.2$ and $1.7$ per decade, against
+$0.0099$ for $N = 10^3,10^4,10^5$: ratios $2.2$ and $1.7$ per decade, against
 $10^{1/3} = 2.15$ for $N^{-1/3}$ and $1.47$ for $N^{-1/6}$. The Gaussian
-formula is off by $8$ to $67$ standard errors in the real part in every row;
+formula is off by $8$ to $66$ standard errors in the real part in every row;
 the corrected formula is within $2$ standard errors in the real part for
 $N\ge10^4$. The residual after correction at $s\approx1$ has modulus
 $0.0138$, $0.0049$, $0.0010$, that is $0.44\,\eps$, $0.49\,\eps$,
@@ -1385,8 +1398,8 @@ $\lambda_k^{-2}$, the heuristic $\beta_2$ contains $\lambda_k^{-3}$.
 
 \begin{thebibliography}{99}
 \small
-\bibitem{Khas} R.~Z. Khasminskii, \emph{A limit theorem for solutions of
-differential equations with random right-hand side}, Theory Probab.\ Appl.\
+\bibitem{Khas} R.~Z. Khasminskii, \emph{A limit theorem for the solutions of
+differential equations with random right-hand sides}, Theory Probab.\ Appl.\
 \textbf{11} (1966) 390--406.
 \bibitem{KP} H.~Kesten, G.~C. Papanicolaou, \emph{A limit theorem for
 stochastic acceleration}, Comm.\ Math.\ Phys.\ \textbf{78} (1980) 19--63.

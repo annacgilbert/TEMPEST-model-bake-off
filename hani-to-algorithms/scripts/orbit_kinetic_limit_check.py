@@ -17,9 +17,11 @@ Experiments (all seeded):
      (divergence form, the theorem), 0 and 2 (the two wrong candidates); and
      the measured error against eps^2 K2, K2 being the coefficient predicted
      by the second-order theorem.  Run for a "broad" model (gamma ~ 1.5-2),
-     where the eps^2 asymptotics are reached, and for a "sharp" one
-     (gamma ~ 0.5-0.9), where they are not at the eps that can be afforded.
-     One observable depends on X = eps^2 x.
+     where the measured error/eps^2 is compatible with K2 within Monte Carlo
+     error (a weak test: the standard errors are 4-18% of K2 for
+     exp(-v^2/2)), and for a "sharp" one (gamma ~ 0.5-0.9), where the
+     asymptotic coefficient is not reached at the eps that can be afforded.
+     One observable depends on X = eps^2 x; K2 is not computed for it.
   B  d=1, field started from a deterministic state: the O(eps) initial-layer
      term and the next O(eps^2) term against their predicted coefficients.
   C  d=2, circularly polarised non-solenoidal modes, for which c != 0:

@@ -14,13 +14,13 @@ Quantities compared with the note:
 
 * E exp(i q Y_t), Y_t = x_t - x_0 - v_0 t, at t = s N^{1/3}, against the
   Landau prediction exp(-s^3 q^2 D(v_0) / 3),
-  D(v_0) = pi sum_k |k| phi_k^2 M(v_0)            (Theorem 2 of the note);
+  D(v_0) = pi sum_k |k| phi_k^2 M(v_0)            (Theorem 1 of the note);
 * the same for the first iterate Y^(1), against exp(-V_N(t) q^2 / 2) with the
-  exact finite-N variance V_N(t) computed by quadrature (Proposition 6);
-* E|Y - Y^(1)| against the s^3 scaling of Theorem 7;
+  exact finite-N variance V_N(t) computed by quadrature (Proposition 3);
+* E|Y - Y^(1)| against the s^3 scaling of Theorem 4;
 * the correlation of the departures of two tagged particles: same velocity at
   separation pi/2 (resonant; compared with a direct simulation of the limiting
-  two-point diffusion of Theorem 9) and velocities differing by 1
+  two-point diffusion of Theorem 6) and velocities differing by 1
   (non-resonant; predicted asymptotically independent).
 
 Sources of error are reported separately: Monte Carlo standard errors (over

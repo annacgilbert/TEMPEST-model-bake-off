@@ -65,7 +65,9 @@ gaps 3, 4 and 5 of that note, and the non-interacting half of gap 1.
   \item \textbf{Theorem~\ref{thm:two}} (two tagged particles in the same
     gas): asymptotic independence when no mode is resonant with the velocity
     difference; when $k\cdot(v^1-v^2)=0$ for some modes, convergence to an
-    explicit correlated, non-Gaussian two-point motion.
+    explicit two-point motion, which is dependent when
+    $\mathcal D(x^1-x^2)\ne0$ and, for $\lambda>0$, in general not jointly
+    Gaussian (shown in $d=1$ for equal velocities).
   \item \textbf{Theorem~\ref{thm:inf}}: Theorem~\ref{thm:main} for potentials
     with infinitely many modes, $\sum_k|k|^3|\phi_k|<\infty$.
 \end{itemize}
@@ -97,10 +99,11 @@ integral; no expansion of the orbit, no Markov structure, and no bound on
 tangent flows is needed. The limit is identified by L\'evy's
 characterization, using translation invariance of the gas.
 
-\paragraph{Prior art.} The setting is that of Bodineau and Le
-Bris~\cite{BodineauLeBris} (tagged particle in a free gas, linear Landau
-equation on the kinetic time scale, $d\ge4$); I have not checked the details
-of that paper and rely only on the description in
+\paragraph{Prior art.} The closest setting is that of Bodineau and Le
+Bris~\cite{BodineauLeBris} (tagged particle interacting with a free gas,
+linear Landau equation on the kinetic time scale, $d\ge4$); I have not
+checked the details of that paper, in particular whether its model coincides
+with the one here, and rely only on the description in
 \texttt{plasma\_extension.tex}. The present statements concern the much
 shorter time $N^{1/3}$ and are far weaker in scope, but hold for all $d\ge1$
 with an elementary proof. Fluctuations of mean-field particle systems on
@@ -111,9 +114,10 @@ Diffusion limits for a particle in a weak random force field go back to
 Kesten and Papanicolaou~\cite{KP} and, for a field made by fixed scatterers,
 D\"urr, Goldstein and Lebowitz~\cite{DGL}; those concern a field that is
 mixing in space or time, at the diffusive time scale. The formal theory for
-long-range interacting particles is reviewed in \cite{NVW}. The entries
-\cite{KP,DGL,Bill,Kall,RY} are quoted from memory and were not re-checked
-online; the others are taken from the bibliography of
+long-range interacting particles is reviewed in \cite{NVW}. The journal
+entries \cite{KP,DGL} were compared with online bibliographic records; the
+textbooks \cite{Bill,Kall,RY} are quoted from memory and their theorem
+numbers were not checked; the others are taken from the bibliography of
 \texttt{plasma\_extension.tex}.
 
 \section{Setting and conventions}
@@ -162,8 +166,8 @@ the force is real. The field is $N^{-1/2}$ times a shot noise with
   =\delta_{kl}\,\hat\mu\bigl(k(\tau-\tau')\bigr)e^{ik\cdot v_0(\tau-\tau')},
   \qquad \hat\mu(\xi)=\int e^{-i\xi\cdot v}\mu(\dd v).
 \]
-Decay of this covariance in time is phase mixing and is equivalent to
-smoothness of the law of $k\cdot v$. The proofs below work in the frequency
+Decay of this covariance in time is phase mixing and reflects the
+regularity of the law of $k\cdot v$. The proofs below work in the frequency
 variable $\omega=k\cdot u$ and never use decay of $\hat\mu$.
 
 \paragraph{Hypothesis (H).} For every $k\in K$ the law of
@@ -338,10 +342,17 @@ drivers $(\sB^1,\sB^2)$ of Lemma~\ref{lem:fclt2}. In particular:
   \item if $K_{\rm res}=\emptyset$, the two limits are independent: the
     departures of two tagged particles whose velocity difference is not
     resonant with any mode decorrelate;
-  \item if $K_{\rm res}\ne\emptyset$ they are correlated, and in general the
-    pair is not jointly Gaussian; as $\lambda\to0$,
+  \item if $\mathcal{D}(x^1-x^2)\ne0$ (which requires
+    $K_{\rm res}\ne\emptyset$) the two limits are dependent; if
+    $\mathcal D\equiv0$ they are independent. In all cases, as $\lambda\to0$,
     $\E\,\sY^1(1)\otimes\sY^2(1)
-    =\tfrac23\lambda^2\,\mathcal{D}(x^1-x^2)+O(\lambda^3)$.
+    =\tfrac23\lambda^2\,\mathcal{D}(x^1-x^2)+O(\lambda^3)$, which can
+    vanish at special separations even when $K_{\rm res}\ne\emptyset$;
+  \item for $\lambda=0$ the pair $(W^1,W^2)$ is jointly Gaussian. For
+    $\lambda>0$, joint Gaussianity of $(W^1,W^2)$ forces
+    $\mathcal D(x^1-x^2+\sY^1_\sigma-\sY^2_\sigma)$ to be deterministic
+    for every $\sigma$; in $d=1$ with $v^1=v^2$ and $D(v^1)>0$ this happens
+    only if $\mathcal D(x^1-x^2)=D(v^1)$, in which case $W^1=W^2$.
 \end{enumerate}
 \end{theorem}
 
@@ -788,8 +799,9 @@ particle, $|k\cdot u|\lesssim1/t$, contributes $|X|\sim t^2$ with
 probability $\sim1/t$). The $t^5$ term is proportional to
 $\rho_k(0)\sum g_{k_1}g_{k_2}g_{k_3}\int JJJ$, which vanishes by the
 symmetry $k\to-k$; what remains is proportional to $\rho_k'(0)$, the
-asymmetry of the velocity law about the resonance. A numerical evaluation in
-the setting of Section~\ref{sec:num} gave $\E X^3/t^4=0.30,0.35,0.38,0.40$
+asymmetry of the velocity law about the resonance. A scratch quadrature in
+the setting of Section~\ref{sec:num} (not produced by the committed script
+and not in the saved results) gave $\E X^3/t^4=0.30,0.35,0.38,0.40$
 at $t=10,20,40,80$, and $\E X^3/t^5\to0$. The fourth cumulant is
 $O(t^7/N^3)$. At $t=sN^{1/3}$ both are $O(N^{-2/3})$, below the variance
 correction $O(N^{-1/3})$ of \eqref{eq:var}. For the full orbit the
@@ -871,7 +883,7 @@ which is \eqref{eq:path}.
 At $t=sN^{1/3}$ the right side of \eqref{eq:path} is $C|q|s^3+C's^6$, of
 the same order in $s$ as the effect $\frac13s^3q\cdot Dq$ unless $|q|\gg1$.
 This is not a defect of the proof: $\E|Y_t-Y^{(1)}_t|$ really is of order
-$s^3$ (Section~\ref{sec:num} measures $0.39$ at $s=1$), while by
+$s^3$ (Section~\ref{sec:num} measures $0.40$ at $s=1$, $N=16000$), while by
 Theorem~\ref{thm:main} and Proposition~\ref{prop:first} the two
 \emph{laws} agree in the limit for every $s$. The orbit is not close to its
 first iterate at $N^{1/3}$; it has the same limit law. The constants in
@@ -879,7 +891,7 @@ first iterate at $N^{1/3}$; it has the same limit law. The constants in
 Section~\ref{sec:num} ($\Lambda_1=6$) the event $\Omega_0$ has appreciable
 probability only for $s\lesssim0.1$, whereas the measured distance follows
 the $s^3$ law up to $s\approx1$. A scratch check (three gases, $N=300$ and
-$1000$) confirmed the representation \eqref{eq:repr} to $10^{-14}$. Those
+$1000$; not in the saved results) confirmed the representation \eqref{eq:repr} to $10^{-14}$. Those
 cases lay outside $\Omega_0$, so the inequality \eqref{eq:pathwise} itself
 has not been tested numerically.
 \end{remark}
@@ -954,7 +966,28 @@ are $S_\lambda(\sB^1)$ and $S_\lambda(\sB^2)$. (ii) Since
 $|\sY^a(\sigma)|\le\lambda\sup|W^a|$ and $\mathcal D$ is Lipschitz,
 $\E\,W^1(\sigma)\otimes W^2(\sigma')
 =2\mathcal D(x^1-x^2)\min(\sigma,\sigma')+O(\lambda)$, and integrating twice
-gives the stated expansion.
+gives the stated expansion. If $W^1$ and $W^2$ were independent, $W^1_aW^2_b$
+would be a martingale and the cross bracket would vanish identically; its
+density $2\mathcal D(R_\sigma)$, $R_\sigma=x^1-x^2+\sY^1_\sigma-\sY^2_\sigma$,
+is continuous in $\sigma$ and equals $2\mathcal D(x^1-x^2)$ at $\sigma=0$,
+so $\mathcal D(x^1-x^2)\ne0$ excludes independence. If $\mathcal D\equiv0$,
+then by linear independence of the functions $\cos(k\cdot r)$ over
+$\{k,-k\}$ classes every $k\in K_{\rm res}$ has $\phi_k^2\rho_k(0)=0$, so the
+resonant drivers do not enter $W^a$, and the remaining ones are independent by
+Lemma~\ref{lem:fclt2}. (iii) For $\lambda=0$, $\sY^a=0$ and
+$W^a=\sum_kf_k\sB^a_k$ is a linear image of a Gaussian process. Let
+$\lambda>0$ and suppose $(W^1,W^2)$ is jointly Gaussian. For fixed vectors
+$a,b$ the process $a\cdot W^1+b\cdot W^2$ is then a continuous Gaussian
+martingale; its increments are uncorrelated with, hence independent of, its
+past, so its quadratic variation is deterministic. The density of that
+quadratic variation is
+$2a\cdot D(v^1)a+2b\cdot D(v^2)b+4a\cdot\mathcal D(R_\sigma)b$, so
+$\mathcal D(R_\sigma)$ is deterministic. In $d=1$ with $v^1=v^2$ and $D>0$,
+$\mathcal D$ is a non-constant trigonometric polynomial, so its level sets
+are countable and $R_\sigma$ takes values in a countable set; but
+$R_\sigma-R_0=\lambda\int_0^\sigma(W^1-W^2)$ is Gaussian, hence constant,
+hence zero. Then $W^1=W^2$, and the bracket of $W^1-W^2$ gives
+$0=4\bigl(D-\mathcal D(x^1-x^2)\bigr)$.
 \end{proof}
 
 \begin{remark}[Mutual force, and item (i) of the brief]\label{rem:mutual}
@@ -980,9 +1013,10 @@ vanishes at $R=0$.
 Particles whose velocities differ by a non-resonant amount are independent
 on this time scale. A closure that treats orbit departures of distinct
 particles as independent is therefore correct except on the resonant set
-$\{k\cdot(v^1-v^2)=0\}$; the proof gives the width of that set only as
-$|k\cdot(v^1-v^2)|\,t\gg1$ (through the bound $O((|\Delta|^2t)^{-1/2})$ on
-the cross-covariance).
+$\{k\cdot(v^1-v^2)=0\}$; the proof gives decorrelation only for
+$|k\cdot(v^1-v^2)|\gg t^{-1/2}$ (through the bound
+$O((|\Delta|^2t)^{-1/2})$ on the cross-covariance), which is presumably not
+the true width of that set.
 \end{remark}
 
 \section{Infinitely many modes: proof of Theorem~\ref{thm:inf}}
@@ -1050,7 +1084,7 @@ Script (numpy only, seed 20261124) and output, relative to
 \texttt{scripts/orbit\_shot\_noise\_check.py},\qquad
 \texttt{results/orbit\_shot\_noise/orbit\_shot\_noise\_check.json}.
 \end{center}
-Run on 24 November 2026; 204 seconds wall time (179 seconds of CPU) on a
+Run on 24 November 2026; 204 seconds wall time on a
 machine shared with other jobs.
 
 Setting: $d=1$, $K=\{\pm1,\pm2\}$, $\phi_{\pm1}=1$, $\phi_{\pm2}=0.5$,
@@ -1085,12 +1119,15 @@ finite-$N$ variance, computed by quadrature
 \end{tabular}
 \end{center}
 Reading: (1) the first iterate agrees with $e^{-V_N/2}$ within about one
-standard error in every row except $N=2000$, $s=1$ (1.4 s.e.), as
-\eqref{eq:nongauss} predicts. (2) The full orbit approaches the Landau
+standard error in every row of the table except $N=2000$, $s=1$ (1.4 s.e.),
+as \eqref{eq:nongauss} predicts; among the $q=2$ rows of the JSON file the
+largest deviation is 2.4 s.e.\ ($N=250$, $s=1.5$). (2) The full orbit approaches the Landau
 value: at $s=1$ the differences are $0.064,0.033,0.018\pm0.006,
 -0.017\pm0.021$, roughly halving when $N$ increases eightfold, consistent
 with an $O(N^{-1/3})$ error (not proved at fixed $s$). (3) The JSON file
-also contains $q=2$, the imaginary parts (at most $0.018$ in absolute value;
+also contains $q=2$, the imaginary parts (at most $0.024$ in absolute value, attained at
+$N=128000$, $s=1$, $q=1$ with standard error $0.013$, and at most $0.018$
+for $N\le16000$;
 they are not zero at finite $N$ because $M$ is not symmetric about $v_0$),
 and the velocity variance $N\operatorname{Var}(w_t)/t$, which is
 $5.72,6.23,6.30\pm0.08,6.73\pm0.29$ at $s=1$ against $2D=6.636$.
@@ -1102,14 +1139,15 @@ $5.72,6.23,6.30\pm0.08,6.73\pm0.29$ at $s=1$ against $2D=6.636$.
  $\operatorname{Var}Y^{(1)}_t$ (s.e.) & exact $V_N$ & $\E|Y_t-Y^{(1)}_t|$ (s.e.)\\ \hline
  250 & 1.848 (0.007) & 2.212 & 1.906 (0.008) & 1.910 & 0.352 (0.001)\\
  2000 & 2.029 (0.011) & 2.212 & 2.054 (0.012) & 2.060 & 0.385 (0.002)\\
- 16000 & 2.105 (0.029) & 2.212 & 2.147 (0.032) & 2.136 & 0.396 (0.004)\\
+ 16000 & 2.104 (0.029) & 2.212 & 2.147 (0.032) & 2.136 & 0.395 (0.004)\\
  128000 & 2.262 (0.103) & 2.212 & 2.262 (0.117) & 2.174 & 0.428 (0.016)\\
 \end{tabular}
 \end{center}
-The quadrature values satisfy $(V_N-\tfrac23t^3D/N)N/t^2\in[-1.93,-1.84]$
+The quadrature values (the field \texttt{var\_Y1\_exact} of the JSON
+file) satisfy $(V_N-\tfrac23t^3D/N)N/t^2\in[-1.93,-1.84]$
 in all twelve cases, in agreement with \eqref{eq:var}. The distance
 $\E|Y_t-Y^{(1)}_t|$ is essentially independent of $N$ and equals
-$0.05,0.39,1.15$ at $s=0.5,1,1.5$ ($N=16000$): it scales like $s^3$ for
+$0.05,0.40,1.16$ at $s=0.5,1,1.5$ ($N=16000$): it scales like $s^3$ for
 small $s$, as in \eqref{eq:pathwise}, and is of order one at $s=1$ although
 the two laws agree.
 
@@ -1137,7 +1175,8 @@ limit is only at the level of $0.02$--$0.06$, and at $N=16000$ the
 differences are about three standard errors. Part of this is a finite-$N$
 effect that can be computed: the first-iterate correlation at finite $t$ is
 $-0.354,-0.343,-0.340$ for $N=2000$ and $-0.343,-0.338,-0.336$ for
-$N=16000$ (by quadrature), not $-1/3$. The numerics support
+$N=16000$ (by a scratch quadrature that is not in the saved results), not
+$-1/3$. The numerics support
 Theorem~\ref{thm:two} qualitatively; they do not test it sharply.
 
 \paragraph{Time-step error.} Rerunning $N=250$ (all gases) and $N=2000$
@@ -1204,11 +1243,9 @@ equations}, Atti Accad.\ Naz.\ Lincei Rend.\ Lincei Mat.\ Appl.\ \textbf{32}
 (2021) 335--377.
 \bibitem{KP} H.~Kesten, G.~C. Papanicolaou, \emph{A limit theorem for
 stochastic acceleration}, Comm.\ Math.\ Phys.\ \textbf{78} (1980) 19--63.
-(Quoted from memory; not verified online.)
 \bibitem{DGL} D.~D\"urr, S.~Goldstein, J.~L. Lebowitz, \emph{Asymptotic
 motion of a classical particle in a random potential in two dimensions:
-Landau model}, Comm.\ Math.\ Phys.\ \textbf{113} (1987) 209--230. (Quoted
-from memory; not verified online.)
+Landau model}, Comm.\ Math.\ Phys.\ \textbf{113} (1987) 209--230.
 \bibitem{Bill} P.~Billingsley, \emph{Convergence of Probability Measures},
 2nd ed., Wiley (1999): convergence in $C[0,1]$ from finite-dimensional
 convergence and tightness; the moment criterion for tightness; and

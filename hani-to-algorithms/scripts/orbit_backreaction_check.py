@@ -22,11 +22,11 @@ with kappa = 0 and kappa = 1 share ahat (common random numbers).
 
 Checks.
  (a) mean velocity drift:  E w_t ~ eps^2 t m(v0),
-       m = div_v D - kappa D v0 / T                        (Theorem B),
+       m = div_v D - kappa D v0 / T                        (Theorem thm:drift, mean drift),
      separately for kappa = 0 (div D), and for the paired difference
      kappa = 1 minus kappa = 0 (polarization drag -D v0/T).
  (b) E exp(i q.Y_t) ~ exp(-s^3 q.Dq/3) at t = s N^{1/3} for both kappa
-     (Theorem A), and E Y_t ~ eps^2 t^2 m/2.
+     (Theorem thm:third), and E Y_t ~ eps^2 t^2 m/2.
  (c) time-step error: paired comparison of step h and step 2h on the same
      Ornstein-Uhlenbeck paths.
 

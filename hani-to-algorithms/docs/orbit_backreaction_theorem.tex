@@ -104,8 +104,8 @@ companion note (for potential fields). Throughout, $\eps=N^{-1/2}$.
 None of the methods is new. A particle coupled linearly to a bath of
 oscillators, with the bath eliminated to give friction and noise related by
 fluctuation--dissipation, is the Ford--Kac--Mazur, Caldeira--Leggett and
-Kac--Zwanzig construction \cite{FKM,CL,Zwanzig}; the Einstein relation in that
-setting is Kubo's \cite{Kubo}. The model here differs in that the coupling
+Kac--Zwanzig construction \cite{FKM,CL,Zwanzig}; the fluctuation--dissipation theorem in that
+setting is reviewed by Kubo \cite{Kubo}. The model here differs in that the coupling
 $e^{ik\cdot x}$ is nonlinear in the particle position and the bath modes
 carry their own thermostat, so the reduced equation is not a linear
 generalized Langevin equation. The proofs use perturbed test functions with
@@ -118,8 +118,8 @@ dependence of the diffusion tensor, with the Lenard--Balescu operator as
 their sum \cite{RR,TH,Hubbard,Lenard,Balescu}. What is done here is to prove
 the corresponding statements, with rates, in a model that keeps the
 resonance structure $\omega_k=k\cdot v$ and is simple enough for every
-corrector to be written down. The references are cited from memory and were
-not checked against the sources.
+corrector to be written down. The references were cited from memory; see the note at the end
+of the bibliography for what was checked.
 
 \section{The model}
 
@@ -303,6 +303,7 @@ complex Gaussians, for every $v$.
   \max_k|\mu_k|\le\mu_* .
   \label{eq:init}
 \end{equation}
+The vector $(\zeta_k)$ is independent of the Brownian motions $(B_k)$.
 Two cases matter. \emph{Dressed start}: $\mu=0$, the Gibbs law of the field
 given the particle (Lemma~\ref{lem:gibbs}(iii)); for $\kappa=0$ it is the
 initial law of the companion note. \emph{Undressed start}: the field is in
@@ -419,7 +420,9 @@ $C_b^\infty$; hence
 \begin{lemma}[Poisson equation]\label{lem:poisson}
 Let $p\in\cP_n$ with $\E_\pi p=0$ for every $v$. There is a unique
 $Qp\in\cP_n$ with $\E_\pi Qp=0$ and $A^vQp=-p$. The map $Q$ is linear, acts
-on the coefficients of $p$ by multiplication with functions in $C_b^\infty$
+on the coefficients of $p$ by a triangular linear map (each coefficient of
+$Qp$ is a combination of coefficients of $p$ of the same or higher degree)
+with entries in $C_b^\infty$
 determined by $(\gamma_k,\omega_k,k)$, and preserves parity in $z$.
 \end{lemma}
 
@@ -716,7 +719,7 @@ friction produced by the back-reaction (Lemma~\ref{lem:id}(b)) and the
 diffusion produced by the field fluctuations (Lemma~\ref{lem:id}(c)) involve
 the same matrix $D(v)$, with ratio $1/T$, at every velocity and not only on
 average. The stationary velocity law $M_T$ is the velocity marginal of the
-Gibbs measure of Lemma~\ref{lem:gibbs}. Without back-reaction no Maxwellian
+Gibbs measure of Lemma~\ref{lem:gibbs}. Without back-reaction (and with some $c_k\ne0$) no Maxwellian
 is stationary: the particle is heated by the field. (Item (iv) for
 $0<\kappa<1$ is an algebraic observation about the interpolating family.)
 
@@ -895,9 +898,14 @@ $\kappa\,\eps^2t^2\sup_v|q\cdot D(v)v|/2T$. This is the friction acting on
 the phase: a displacement $-\kappa\eps^2t^2D(v_0)v_0/2T$, of order
 $N^{-1/3}$ at $t\sim N^{1/3}$, in agreement with \eqref{eq:driftY} and with
 the estimate $t^2/N$ in gap~2 of the companion note. All other
-$\kappa$-dependent terms are $O(\eps^2t+\eps^3t^3+\eps^4t^4)$. So
-back-reaction changes the characteristic function at order $N^{-1/3}$ and
-not before; it does not change $D$.
+terms of $R$ that contain $\kappa$ explicitly are
+$O(\eps^2t+\eps^3t^3+\eps^4t^4)$. The law of $(v,z)$ under which $R$ is
+averaged also depends on $\kappa$, so this describes where $\kappa$ enters
+and is not an expansion. What is proved (Theorem~\ref{thm:third}) is that the
+characteristic functions with and without back-reaction have the same $D$
+and differ by at most $O(N^{-1/3})$ at $t\sim N^{1/3}$; that the difference
+is actually of that order is indicated by the friction term above and by
+the Monte Carlo run below, and is not proved.
 \end{remark}
 
 \begin{remark}[The next order is not identified]\label{rem:next}
@@ -952,8 +960,9 @@ $C_b^\infty$ (Lemma~\ref{lem:coef}). For such coefficients it is classical
 that, for $\varphi\in C_b^4$, $u(\tau,v)=\E\varphi(V_\tau^v)$ has four
 continuous bounded $v$-derivatives, locally uniformly in $\tau$, and solves
 the backward equation (differentiability of the stochastic flow in the
-initial point; see \cite[Ch.~5]{Friedman} or \cite{Kunita}). This is quoted
-and not proved here; the chapter reference is from memory. Conversely any
+initial point; see \cite{Kunita} for flows of class $C^k$; \cite[Ch.~5]{Friedman} treats,
+as far as we recall, two derivatives). This is quoted
+and not proved here; both references are from memory. Conversely any
 $u$ as in the theorem equals $\E\varphi(V_\tau^v)$, by It\^o's formula
 applied to $u(\tau-\sigma,V_\sigma)$. Granting the quoted fact,
 Theorem~\ref{thm:kin} gives: for every $\tau\ge0$, $v_{\tau/\eps^2}$
@@ -1081,7 +1090,8 @@ on the same noise, to be compared with $-D(v_0)v_0/T$.
 ($10^5$ samples at $\eps=0.02$, $5\times10^4$ at $\eps=0.01$.) The
 deviations at $t=10$ are far outside the Monte Carlo error; they are the
 theoretical error $C\eps^2$ of \eqref{eq:drift}, which is of relative size
-$O(1/t)$. The increment between $t=10$ and $t=40$ removes that constant:
+$O(1/t)$. The increment between $t=10$ and $t=40$ removes the constant part of that
+error (not the part that grows with $t$):
 \begin{center}\small\setlength{\tabcolsep}{4pt}
 \begin{tabular}{r|rr|rr}
   $\eps$ & $\kappa=0$ slope (s.e.) & $\Div D$ & paired slope (s.e.) & $-Dv_0/T$ \\ \hline
@@ -1091,17 +1101,26 @@ $O(1/t)$. The increment between $t=10$ and $t=40$ removes that constant:
        & $(-1.325,\,-0.414)$ $(.008,\,.005)$ & $(-1.320,\,-0.412)$ \\
 \end{tabular}
 \end{center}
-The polarization drag is confirmed to about $0.6\%$ at $\eps=0.01$ (within
-one standard error). At $\eps=0.02$ the paired slope is $4\%$ off, four
-standard errors; this is of the size of the relative theoretical error
-$O(\eps^2t)$ expected from the variation of $m_\kappa$ along the diffusing
-velocity (a heuristic second-order estimate
+At $\eps=0.01$ the paired slope agrees with $-D(v_0)v_0/T$ within one
+standard error (the standard error is $0.6\%$ of the first component). This
+is not a confirmation at the $0.6\%$ level, because a relative correction
+$O(\eps^2t)$ from the variation of $m_\kappa$ along the diffusing velocity
+is expected: a heuristic second-order estimate
 $\eps^2t\,m+\tfrac12\eps^4t^2\cL_\kappa m_\kappa$, not proved here, gives
-$-1.398$ and $-1.339$ for the two rows), and it decreases with $\eps$ as it
-should. The drift $\Div D$ without back-reaction is resolved less well,
+$-1.398$ and $-1.339$ (first component) for the two rows. At $\eps=0.01$
+that is $1.5\%$ from the formula, and the measured slope is within two
+standard errors of both values, so the run does not separate them. At
+$\eps=0.02$ the paired slope is $4\%$ off the formula, four standard errors,
+which is of the size of this correction, and the deviation decreases with
+$\eps$ as it should. The polarization drag is therefore confirmed at the
+$1$--$2\%$ level, limited by the finite-$\eps$ bias. (An independent scratch
+Monte Carlo made during refereeing, on the reduced system \eqref{eq:vz},
+which is \emph{not} in the saved results, gave the paired slope
+$(-1.3352,\,-0.4214)\pm(0.0011,\,0.0005)$ at $\eps=0.01$, that is $1.1\%$
+and $2.2\%$ from the formula, consistent with this reading.) The drift $\Div D$ without back-reaction is resolved less well,
 because it is not helped by the pairing: the slopes agree with the formula
 within $1.9$ standard errors at $\eps=0.02$ (a $3\%$ standard error), and at
-$\eps=0.01$ the standard error is $8\%$, so that row is a weak test. The
+$\eps=0.01$ the standard error is $7\%$, so that row is a weak test. The
 sign and size of $\Div D$, and the fact that the generator is
 $\nabla\cdot(D\nabla)$ rather than $D:\nabla^2$ (which would give zero
 drift), are nevertheless clearly resolved at $\eps=0.02$.
@@ -1146,7 +1165,7 @@ difference, $0.0006\pm0.0004$ and $0.0065\pm0.0070$. The time-step error is
 therefore below the Monte Carlo error of the tables in (a), and not resolved.
 
 \paragraph{Summary.} The numerical evidence supports the formula for the
-polarization drag at the $1\%$ level, the divergence-form drift at the
+polarization drag at the $1$--$2\%$ level (limited by finite-$\eps$ bias), the divergence-form drift at the
 $3$--$10\%$ level, and the unchanged $N^{1/3}$ law. It does not test the
 rates in the error terms, nor Theorem~\ref{thm:kin}.
 
@@ -1219,7 +1238,11 @@ rates in the error terms, nor Theorem~\ref{thm:kin}.
 \bibitem{Zwanzig} R.~Zwanzig, Nonlinear generalized Langevin equations,
   \emph{J.\ Stat.\ Phys.} 9 (1973) 215--220.
 \end{thebibliography}
-\noindent\emph{All bibliographic details above are from memory and were not
-checked against the sources.}
+\noindent\emph{The bibliographic details above were written from memory.
+During refereeing the journal and proceedings entries (except
+Rostoker--Rosenbluth, for which the search returned nothing) and the
+Ethier--Kurtz theorem number were compared with online bibliographic records
+and agreed where the records gave the detail. The sources themselves and the
+chapter references to the books were not consulted.}
 
 \end{document}

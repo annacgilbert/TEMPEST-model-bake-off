@@ -14,7 +14,9 @@ S_k being the spectral density of b_k (frequency measured from resonance).
 Experiments
   A  undamped continuum, Gaussian spectral density (inside the theorem);
   A' undamped continuum, compactly supported spectral density with
-     |rho(u)| ~ u^-2 (outside the theorem: tests the conjecture);
+     |rho(u)| ~ u^-2 (outside the theorem, and with int u|rho| du divergent,
+     so also outside the moment condition of the note's conjecture: tests
+     the t^3 law beyond the hypotheses);
   R  recurrence: the same continuum sampled on coarser frequency grids, so
      that the recurrence time 2 pi / dOmega falls below t;
   B  failure example: one undamped mode (pure point spectrum), resonant and

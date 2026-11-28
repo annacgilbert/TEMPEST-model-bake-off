@@ -35,13 +35,15 @@ Numerical scheme
 ----------------
 The mode amplitudes b_k and their time integrals over a step,
 I1 = int_0^h b, I2 = int_0^h (h - s) b(s) ds, are sampled exactly (jointly
-Gaussian).  The phase exp(i k.Y) is advanced inside a step to first order in
-the Doppler shift k.w h.  Block D measures the step-size sensitivity.
+Gaussian).  In the velocity update the phase exp(i k.Y) is advanced inside a
+step to first order in the Doppler shift k.w h; the position update uses the
+phase at the start of the step.  The simulation arithmetic is float32.
+Block D measures the step-size sensitivity.
 
 Monte Carlo standard errors are reported separately from every theoretical
 quantity.  All seeds derive from MASTER_SEED; chunks have independent seeds,
 so the numbers do not depend on the number of worker processes.  Runtime is
-about 40 s with 8 workers and about 3.5 min with --workers 1.
+about 32 s with 8 workers (saved run: 31.6 s) and about 3.5 min with --workers 1.
 """
 from __future__ import annotations
 

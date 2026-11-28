@@ -35,7 +35,7 @@ and with sharp resonances}
 \maketitle
 
 This note extends \texttt{orbit\_decorrelation\_theorem.tex} (cited as
-\cite{Note}), whose Theorem~1 treats a particle in a Gaussian field with
+\cite{Note}), whose Theorem~2 treats a particle in a Gaussian field with
 finitely many Fourier modes whose amplitudes are Ornstein--Uhlenbeck
 processes with damping $\gamma_k>0$. It addresses gaps 3 (no Markov
 structure) and 4 (sharp resonances) of the last section of \cite{Note}.
@@ -57,7 +57,7 @@ structure) and 4 (sharp resonances) of the last section of \cite{Note}.
     $\chi = \eps\max(t,t^{2-\beta})$, which stays bounded at
     $t\sim\eps^{-2/3}$ when $\beta\ge\frac12$. At $t = sN^{1/3}$,
     $\eps = N^{-1/2}$, the error is $O(N^{-1/3})$. This also improves the
-    rate $O(N^{-1/6})$ and the range $t\ll N^{3/8}$ of \cite[Theorem~1]{Note}
+    rate $O(N^{-1/6})$ and the range $t\ll N^{3/8}$ of \cite[Theorem~2]{Note}
     to $O(N^{-1/3})$ and $t\ll N^{3/7}$ (Corollary~\ref{cor:ou}).
   \item \textbf{Proposition~\ref{prop:second}} (second-order terms). The
     part of the error of order $\eps^2t^2$ is identified:
@@ -96,7 +96,8 @@ structure) and 4 (sharp resonances) of the last section of \cite{Note}.
     missing step is one specific estimate, a moment bound for the tangent
     flow of the orbit over lags between $\eps^{-1/2}$ and $\eps^{-2/3}$; see
     Section~\ref{sec:open}. Stated as Conjecture~\ref{conj:poly}; a numerical
-    test is consistent with it.
+    test with covariance decay $u^{-2}$ (slower than the conjecture
+    assumes) is consistent with the $t^3$ law.
   \item Fields with a continuous \emph{spatial} spectrum on $\mathbb{R}^d$.
     The proof uses $\sup_y|\nabla^jG(y,\tau)|$, which is finite for finitely
     many (or summably many) wavevectors and infinite for a generic
@@ -289,7 +290,7 @@ $\eps^3t^{7/2}\ll1$ iff $t\ll\eps^{-6/7}$.
 \begin{corollary}[The Markov model, improved rate]\label{cor:ou}
 In the model of \cite{Note} \textup{(}$r_k(u) = e^{-\gamma_k|u|-i\omega_ku}$,
 $\gamma_k>0$\textup{)}, \textup{(H)} holds with $\beta=1$ and
-$a = \min_k\gamma_k$. Hence the conclusion of \cite[Theorem~1]{Note} holds
+$a = \min_k\gamma_k$. Hence the conclusion of \cite[Theorem~2]{Note} holds
 with error $O((s^2+s^{7/2})N^{-1/3})$ at $t = sN^{1/3}$, instead of
 $O((s+s^4)N^{-1/6})$, and is non-trivial for $1\ll t\ll N^{3/7}$ instead of
 $N^{3/8}$.
@@ -795,7 +796,7 @@ The first differs from $\frac12t^2\kappa_1$ by at most
 $(\frac12+\frac13)\int_t^\infty u^3|c|+\frac16\int_0^tu^3|c|\le\frac56\int_0^\infty u^3|c|$,
 and the second from $\frac12t^2\kappa_2$ by at most
 $\frac12\sum_k|B_k||k||f_k|\,(t\,m_k(2)+m_k(3))$; $|U_0|\le1$. For
-\eqref{eq:var1}: as in \cite[Proposition~7]{Note},
+\eqref{eq:var1}: as in \cite[Proposition~9]{Note},
 $\operatorname{Var}(q\cdot Y^{(1)}_t)
 = 2\eps^2\int_0^tc(u)[\frac13(t-u)^3+\frac12u(t-u)^2]\dd u
 = 2\eps^2\int_0^tc(u)[\frac13t^3-\frac12t^2u+\frac16u^3]\dd u$, so
@@ -825,7 +826,8 @@ and complex $f$, at $\eps=0.7$, $\tau=3$, $\theta=1$, with $4\times10^5$
 samples: left side $0.0053-0.0190i$, right side $0.0046-0.0201i$, standard
 error $0.0016$ on each. Lemma~\ref{lem:tangent} was tested on random
 coefficient paths (ratio of the two sides at most $0.995$). These were
-scratch runs, not in the repository. The Beta integrals are
+unsaved scratch runs: the numbers in this remark are in neither the
+repository nor the saved results files. The Beta integrals are
 $B(2,\frac32) = \frac4{15}$ and $B(3,\frac32) = \frac{16}{105}$.
 \end{remark}
 
@@ -915,7 +917,7 @@ $\PP(|\zeta|^2<\Omega^4/(16\eps^2k^2|f|^2))$.
 
 So for a single resonant undamped mode the only time scale is the bounce
 time $\eps^{-1/2} = N^{1/4}$, which is the worst-case threshold of
-\cite[Proposition~7]{Note}, and the motion saturates by trapping instead of
+\cite[Proposition~9]{Note}, and the motion saturates by trapping instead of
 diffusing; for a non-resonant one the orbit is perturbed by $O(\eps t)$
 only. Neither is a $t^3$ law with $D>0$ finite. For several undamped modes
 the dynamics is that of a Hamiltonian with $1\frac12$ degrees of freedom,
@@ -994,7 +996,7 @@ correlation time $1/a$, the diffusion time $t_a$, and the bounce time
 $(\eps|k||f|)^{-1/2}$ of a particle in the potential well of one mode.
 
 \begin{remark}
-The constants of \cite[Theorem~1]{Note} can be tracked in the same way: with
+The constants of \cite[Theorem~2]{Note} can be tracked in the same way: with
 $\gamma_* = \min\gamma_k$ and $|1/\lambda_k|\le1/\gamma_*$,
 $|\lambda_k+\lambda_l|,|\lambda_k+\bar\lambda_l|\ge2\gamma_*$, one finds
 $C_1\lesssim\gamma_*^{-1}$, $C_2,C_3\lesssim\gamma_*^{-2}$,
@@ -1065,16 +1067,27 @@ independent of $|b_0|$,
 is bounded by the right side of \eqref{eq:trap} (Markov's inequality).
 
 Take $\delta = 0.1$, $r = 0.3$, $\gamma t = \mu_0$: the bound is
-$0.0861+0.0597+0.1436<0.29$. For $q = k/12$, on $\mathcal{G}$,
+$0.0861+0.0596+0.1436<0.29$. For $q = k/12$, on $\mathcal{G}$,
 $\Re e^{iqY_t}\ge\cos(\pi/6)>0.866$, so
 $\Re\E e^{iqY_t}\ge0.866\cdot0.71-0.29>0.30$. The prediction has exponent
 $\frac13\eps^2t^3q^2f^2/(2\gamma) = \eps^2\mu_0^3k^2f^2/(864\gamma^4)\ge3$ exactly
 when $\gamma^4\le\mu_0^3\eps^2k^2f^2/2592$.
 \end{proof}
 
+\begin{remark}[Failure at a fixed multiple of the diffusion time]
+The time $t = \mu_0/\gamma$ is $\mu_0\rhoeff^{4/3}$ diffusion times
+$t_\gamma = (\gamma/\eps^2)^{1/3}$, with $\rhoeff = \eps^{1/2}/\gamma$, and
+this multiple grows as $\gamma\to0$. The failure also occurs at a fixed
+multiple: the right side of \eqref{eq:trap} is nondecreasing in $t$, so for
+$\gamma\le c_*(\eps kf)^{1/2}$ the same argument applies at the earlier time
+$t_* = s_*t_\gamma\le\mu_0/\gamma$, $s_* = (18/(q^2f^2))^{1/3}$, at which the
+exponent of the prediction equals $3$: there
+$\Re\,\E\,e^{iqY_{t_*}}\ge0.30$ while the prediction is $e^{-3}$.
+\end{remark}
+
 Together, Theorem~\ref{thm:joint} (applied to Ornstein--Uhlenbeck modes) and
 Proposition~\ref{prop:trap} determine the regime of validity of
-\cite[Theorem~1]{Note} as $\gamma\to0$ up to constants: the conclusion holds
+\cite[Theorem~2]{Note} as $\gamma\to0$ up to constants: the conclusion holds
 at the diffusion time if $\gamma\gg\eps^{1/2}$ and fails if
 $\gamma\le c_*(\eps kf)^{1/2}$. The power $\frac43$ of $\rhoeff$ is an upper
 bound; it is not shown to be optimal, and the constant $c_*$ is far from
@@ -1104,6 +1117,8 @@ and yet for $T_{\mathrm{rec}} = 25.6<t = 32.3$ the measured characteristic
 function is $0.3766\pm0.0042$, against $0.3740\pm0.0030$ for the continuum,
 whereas the first iterate, which is exactly Gaussian and ignores the orbit's
 displacement between recurrences, gives $0.3317$ for the recurring field
+(a quadrature value from a scratch computation, reproduced independently in
+review; it is not in the saved results files)
 ($0.3752$ for the continuum). The recurrence is suppressed by the orbit's
 own diffusion. A rigorous statement in this regime is open.
 
@@ -1143,8 +1158,11 @@ that $q\cdot Dq = 0.9$ by \eqref{eq:Dsharp}. $40000$ samples.
 real second-order term
 $\frac12\eps^2t^2\kappa_1e^{-\eps^2t^3d/3}$ of
 Proposition~\ref{prop:second}, with $\kappa_1 = 0.5879$ (and
-$\kappa_2 = -0.2532$) by quadrature. The measured deviation agrees with it
-within $1.4$ standard errors in every row. Imaginary parts, measured
+$\kappa_2 = -0.2532$) by quadrature. In this saved run the measured
+deviation agrees with it within $1.4$ standard errors in every row; since
+the remainder of Proposition~\ref{prop:second} is of the same order at this
+scale (Remark~\ref{rem:second}), exact agreement is not expected and a
+larger sample need not reproduce it. Imaginary parts, measured
 (s.e.) against the term $-\frac12\eps^2t^2\kappa_2\exp(-\frac13\eps^2t^3d)$,
 in the order of the table: $0.0037\,(0.0029)$ vs $0.0094$;
 $0.0020\,(0.0035)$ vs $0.0103$; $0.0036\,(0.0029)$ vs $0.0043$;
@@ -1152,8 +1170,13 @@ $0.0089\,(0.0035)$ vs $0.0048$; $0.0008\,(0.0029)$ vs $0.0020$;
 $-0.0021\,(0.0035)$ vs $0.0022$. Agreement within $1.3$ s.e.\ for
 $N\ge10^4$; at $N=10^3$ the measured values are $2.0$ and $2.4$ s.e.\ below.
 The remainder of Proposition~\ref{prop:second} is of the same order as its
-second-order term at this scale, so this is not a contradiction, but it is
-also not explained. The three sources of error, separately:
+second-order term at this scale, so this is not a contradiction. Part of
+the shortfall is the $O(\eps^2t)$ term of \eqref{eq:second}: the comparison
+above uses the asymptotic coefficient $\frac12t^2\kappa_2$, whereas the
+proof gives the finite-$t$ coefficient
+$\frac12\sum_k\int_0^tu\,\Im z_k(u)\,\frac12(t-u)^2\dd u$, which differs
+from it by a relative amount of order $1/t$ and is smaller in modulus here;
+the rest is not explained. The three sources of error, separately:
 \begin{itemize}
   \item \emph{Monte Carlo:} the s.e.\ column.
   \item \emph{Time step:} with common random numbers at $N=10^4$, the
@@ -1181,7 +1204,11 @@ evaluated; its constants are far from sharp.
 
 \paragraph{A$'$. Compactly supported lines (outside the theorem).} Same
 modes, $S_k\propto(1-x^2)_+$, $x = (\Omega-\Omega_k)/2\sigma_k$, for which
-$|r_k(u)|\sim u^{-2}$: (H) fails. $T_{\mathrm{rec}} = 409.6$, covariance
+$|r_k(u)|\sim u^{-2}$: (H) fails, and moreover
+$\int_0^\infty u|r_k(u)|\,\dd u = \infty$ (logarithmically), so $C_2$ is
+infinite and $\kappa_1$ is not absolutely convergent; this case is outside
+the moment condition $m\ge1$ of Conjecture~\ref{conj:poly} as well.
+$T_{\mathrm{rec}} = 409.6$, covariance
 error $8\times10^{-6}$, $20000$ samples, $q\cdot Dq = 0.9$.
 \begin{center}
 \begin{tabular}{rrrrrr}
@@ -1194,7 +1221,8 @@ error $8\times10^{-6}$, $20000$ samples, $q\cdot Dq = 0.9$.
   $10^5$ & 1.5 & 0.3696 & 0.3637 & 0.0043 & 0.0060 \\
 \end{tabular}
 \end{center}
-Consistent with Conjecture~\ref{conj:poly}; this is evidence, not proof.
+Consistent with the $t^3$ law beyond (H), in the spirit of
+Conjecture~\ref{conj:poly}; this is evidence, not proof.
 
 \paragraph{R. Recurrence.} Experiment A at $N=10^4$, $s=1.5$, $t=32.3$
 (prediction $0.3639$), $20000$ samples, with coarser frequency grids:
@@ -1296,12 +1324,17 @@ differently and exclude deterministic processes.
 \begin{conjecture}\label{conj:poly}
 Theorem~\ref{thm:main} holds, with a possibly different power of $\eps$ in
 the error at $t\sim\eps^{-2/3}$, if \textup{(H)} is replaced by
-$\int_0^\infty(1+u)^m|r_k(u)|\,\dd u<\infty$ for some finite $m$. The
+$\int_0^\infty(1+u)^m|r_k(u)|\,\dd u<\infty$ for some finite
+$m\ge\max(p,1)$, $p$ being the exponent below. The
 missing step: a bound $\E|N(\tau,\sigma)|\le C\eps u^{p}$,
 $\E|\partial_\tau N(\tau,\sigma)|\le C\eps u^{p-1}$ for
 $\eps^{-1/2}\le u\le s\eps^{-2/3}$, with $C$ and $p$ independent of $\eps$.
 For $u\le\eps^{-1/2}$ such a bound follows from Lemma~\ref{lem:tangent}
-with $\nu = 1/u$.
+with $\nu = 1/u$ ($p=3$). These first-moment bounds control piece (iii) of
+the remainder; Lemma~\ref{lem:w} uses second moments of $J$ and
+$\partial_\tau J$ and would not be available, so piece (i) would be bounded
+with the trivial estimate $\nrm{w_\tau}{2}\le\eps\tau M_2$, giving a term of
+order $\eps^3t^4$, i.e.\ $N^{-1/6}$ at $t\sim\eps^{-2/3}$.
 \end{conjecture}
 
 \begin{remark}[Spatial continuum]
