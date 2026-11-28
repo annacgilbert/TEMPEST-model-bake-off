@@ -29,6 +29,15 @@ Added on 2026-11-28 (the files above are unchanged):
 | `closures_extra.py` | Extra baselines for `evaluate_plus.py`: the delivered kernel under the name "fixed lambda", and a kernel with locally varying mean free path. |
 | `example_entry.py` | Smallest possible entry (Fourier's law), as a template. |
 
+Closure development, added on 2026-11-28:
+
+| File | What it is |
+|---|---|
+| `my_closures.py` | `ChainClosure`: the exact q equation closed with the static Hermite-chain response. The starting point; its non-uniform source is incomplete (see `entries/m4_referee.py`, `entries/m2_localize.py`). |
+| `cases.py` | Training, validation, held-out and public hot-spot cases; truth generator and a scorer for any case. |
+| `entries/` | Closures built on top of `ChainClosure` by eight parallel studies, with their training scripts, weights and logs. `m*` are derived, `p*` are learned or tuned. |
+| `entries/consolidated_2026-11-28/` | One independent re-scoring of the recommended closures on the held-out and public cases (JSON per closure, the list, and the script). |
+
 Both evaluators need `python hotspot.py poisson` and `python hotspot.py none` first;
 `evaluate_plus.py` also needs the two `oracle.py` runs.
 

@@ -1,0 +1,30 @@
+{
+ "knobs": {
+  "beta": 3.0850017070770264,
+  "g": 1.1660712957382202
+ },
+ "J": 0.4261427521708589,
+ "cases": [
+  "train_a",
+  "train_b",
+  "train_c",
+  "train_d",
+  "train_e",
+  "train_f"
+ ],
+ "weights": [
+  1.0,
+  1.0,
+  1.0,
+  0.5,
+  1.0,
+  1.0
+ ],
+ "x0": [
+  3.0,
+  1.0
+ ],
+ "nfev": 26,
+ "optimizer": "scipy Nelder-Mead, xatol=0.02, fatol=5e-4",
+ "objective": "weighted mean over cases of post_mean / post_mean(ChainClosure)"
+}

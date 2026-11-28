@@ -55,7 +55,7 @@ def main():
     s = VLB(L, Nx, Nv, P["vmax"], nu0=P["nu0"], nu_model="coulomb", field=field, heating=heat)
     s.set_maxwellian(1.0, 0.0, T0(s.x))
     t0 = time.time()
-    m = s.moments(); H = {k: [m[k].copy()] for k in ("n", "u", "T", "q")}; truth = {}
+    m = s.moments(); H = {k: [m[k].copy()] for k in ("n", "u", "T", "q", "r")}; truth = {}
     nsteps = int(round(times[-1]/dt))
     for i in range(1, nsteps + 1):
         s.step(dt)
@@ -67,7 +67,7 @@ def main():
     H = {k: np.array(v) for k, v in H.items()}; Q = H["q"]
     print(f"VLB {field} Nx={Nx} Nv={Nv} dt={dt}: {time.time()-t0:.0f}s, max T(end)={truth[times[-1]]['T'].max():.3f}")
     out = dict(params=dict(P, field=field, Nx=Nx, Nv=Nv, dt=dt), x=s.x, truth=truth, fluid={}, scores={},
-               hist=dict(dt=dt, **H))             # (n, u, T, q) at every truth step, for evaluate_plus.py
+               hist=dict(dt=dt, **H))             # (n, u, T, q, r) at every truth step, for evaluate_plus.py
     for nf in FLUID_NX:
         g = Grid(L, nf, P["nu0"], "coulomb", field)
         m = Moments3(g, Oracle(dt, Q), heating=heat); m.set_state(1.0, 0.0, T0(g.x))

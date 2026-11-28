@@ -1,0 +1,14 @@
+my_closures.py:ChainClosure
+closures_extra.py:LocalKernel
+closures.py:Fourier
+entries/m4_referee.py:ChainBurnett
+entries/m2_localize.py:DepthSrc
+entries/m1_chain5.py:Chain5
+entries/m1_chain5.py:Chain5T
+entries/m3_dynamic.py:Dyn4
+entries/m3_dynamic.py:Lin6
+entries/p1_pinn.py:PinnClosure
+entries/p2_hybrid.py:HybridChainFit
+entries/p3_stateless.py:MLPAB2_ens
+entries/p3_stateless.py:LearnedAB2
+entries/p4_inloop.py:TunedChain
