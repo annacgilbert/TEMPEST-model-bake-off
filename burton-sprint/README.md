@@ -17,6 +17,11 @@ scaffolding: the plan, the MCP specification, the paper, and an empty
 package. The participants write the code, starting with the code that
 fetches the data. Nothing here downloads the data for you yet.
 
+Directions for the tracking bake-off on synthetic trajectories and images
+(proposed) are in [`docs/TRACKING_BAKEOFF.md`](docs/TRACKING_BAKEOFF.md). The
+renderer that turns `mdtrack/` trajectories into image sweeps is
+`src/burton_sprint/synth_images.py`; it is the one piece of code here.
+
 ## Directory map
 
 - `paper/`: the paper PDF and reading notes.
