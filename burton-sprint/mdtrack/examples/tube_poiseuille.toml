@@ -1,0 +1,33 @@
+# LJ blob confined in a tube along x with a parabolic (Poiseuille) flow.
+# The liquid slug moves down the tube; particles near the wall lag behind.
+
+[system]
+N = 200
+
+[potential]
+potential = "lj"
+rc = 2.5
+
+[initial]
+rho_init = 0.3
+r_min = 0.9
+
+[bath]
+T = 0.8
+gamma = 0.5
+flow = "poiseuille"
+drift = [1.0, 0.0, 0.0]     # centreline speed
+
+[confinement]
+tube = true
+R_tube = 5.0
+k_wall = 20.0
+
+[run]
+dt = 0.005
+n_steps = 20000
+n_dump = 50
+seed = 1
+
+[output]
+out = "tube_poiseuille"

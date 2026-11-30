@@ -1,0 +1,36 @@
+# Repulsive Yukawa particles (dusty-plasma-like) in a tube with uniform flow.
+# With no attraction the cloud spreads along the tube axis while drifting.
+# Coupling: a = (3/(4 pi rho))^(1/3) ~ 1.34, Gamma = A_yuk/(a T) ~ 15, kappa = a/lambda_D ~ 1.3
+
+[system]
+N = 200
+
+[potential]
+potential = "yukawa"
+A_yuk = 10.0
+lambda_D = 1.0
+rc = 5.0
+
+[initial]
+rho_init = 0.1
+r_min = 0.9
+
+[bath]
+T = 0.5
+gamma = 0.5
+flow = "uniform"
+drift = [0.5, 0.0, 0.0]
+
+[confinement]
+tube = true
+R_tube = 4.0
+k_wall = 20.0
+
+[run]
+dt = 0.005
+n_steps = 20000
+n_dump = 50
+seed = 1
+
+[output]
+out = "yukawa_tube"

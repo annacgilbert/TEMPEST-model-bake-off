@@ -91,3 +91,7 @@ burton-sprint/external/*
 
 # Cached collision matrices for the Landau closure scripts
 shared/scripts/landau_closure/cache/
+
+# mdtrack: example output and the delivery archive are regenerated or kept locally
+burton-sprint/mdtrack/example_output/
+burton-sprint/mdtrack.zip

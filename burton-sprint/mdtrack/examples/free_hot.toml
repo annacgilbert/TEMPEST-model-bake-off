@@ -1,0 +1,30 @@
+# Free LJ blob in a uniform flow, slightly above the liquid range:
+# the blob drifts along x and slowly evaporates.
+
+[system]
+N = 200
+
+[potential]
+potential = "lj"
+eps = 1.0
+sigma = 1.0
+rc = 2.5
+
+[initial]
+rho_init = 0.3
+r_min = 0.9
+
+[bath]
+T = 0.8
+gamma = 0.5
+flow = "uniform"
+drift = [0.5, 0.0, 0.0]
+
+[run]
+dt = 0.005
+n_steps = 20000
+n_dump = 50
+seed = 1
+
+[output]
+out = "free_hot"

@@ -1,0 +1,419 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,longtable,array}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+\titleformat{\section}{\Large\normalfont\scshape}{\thesection}{1em}{}
+\titleformat{\subsection}{\large\normalfont\itshape}{\thesubsection}{1em}{}
+
+\definecolor{codebg}{gray}{0.95}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  frame=none, xleftmargin=0.5em, xrightmargin=0.5em,
+  aboveskip=0.6em, belowskip=0.6em,
+  columns=fullflexible, keepspaces=true,
+  showstringspaces=false, breaklines=true,
+  commentstyle=\color{gray}, keywordstyle=\color{black},
+  upquote=true
+}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{\normalfont\scshape mdtrack\\[0.3em]
+\large\upshape A small molecular-dynamics code for synthetic particle-tracking data\\[0.2em]
+User manual}
+\author{Michael Murillo\\ \small Department of Computational Mathematics, Science and Engineering, Michigan State University}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+\noindent
+Methods that extract trajectories and force laws from particle-tracking experiments are hard to validate, because real experiments never tell us the true forces. mdtrack closes that gap by producing trajectories for which every force is known. It simulates a three-dimensional cloud of particles, interacting through a pair potential and carried by a background flow, with a Langevin bath that adds thermal noise in the frame of that flow. Positions are written at a chosen frame rate, together with the velocities, the separate force contributions, and every parameter needed to reconstruct the equation of motion. The code is a single Python file of about 430 lines, depends only on NumPy, and runs a 200-particle, 20{,}000-step case in about twenty seconds on a laptop. This manual explains how to run it, what each parameter means, which numerical methods it uses, and how to adapt it to a particular experiment.
+\end{abstract}
+
+\tableofcontents
+
+% =====================================================================
+\clearpage
+\section{What the code is for}
+
+This section explains the problem mdtrack is meant to solve and what is in the package. Readers who only want to run the code can skip to Section~\ref{sec:quick}.
+
+A tracking pipeline turns camera images into particle positions, links those positions into trajectories, and, in the most ambitious case, infers the forces that produced the motion. Each stage can fail in ways that are invisible when only experimental data are available: a linker can swap identities, a velocity estimator can bias the temperature, and a force-inference method can return a plausible but wrong potential. Synthetic data with a known answer are the standard way to find those failures, and the answer has to include more than positions. mdtrack therefore saves the pair forces, the confinement forces, the background flow velocity at each particle, and the parameters of the stochastic bath, so that the complete right-hand side of the equation of motion is available for every saved frame.
+
+The physical setting is deliberately simple. A blob of $N$ identical particles starts at rest relative to a background flow, which carries it through an open domain, while the particles interact through Lennard-Jones or Yukawa forces. An optional cylindrical tube along the flow direction keeps the cloud from spreading sideways. This is close to a dusty-plasma or colloidal experiment in which a gas or liquid stream advects interacting particles past a camera, and the code is written so that the potential, the flow field and the confinement can each be replaced without touching the rest.
+
+The package contains the following files.
+
+\begin{center}
+\begin{tabular}{>{\ttfamily}l p{0.62\textwidth}}
+\toprule
+\normalfont File & Contents \\
+\midrule
+mdtrack.py & The simulation code. Run it directly or import it from Python. \\
+make\_movie.py & Renders an output file as an mp4 movie (3D view and x--y projection). \\
+check.py & Validation tests; run after any change to the code. \\
+examples/*.toml & Four ready-to-run input files. \\
+example\_output/ & Output data, parameter records and movies for the four examples. \\
+docs/manual.pdf & This manual (\texttt{manual.tex} is its source). \\
+README.md & A one-page quick start. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\clearpage
+\section{Quick start}\label{sec:quick}
+
+This section gets a first run going in a few minutes. Every command is run from the package directory.
+
+The code needs Python 3.11 or newer (for the built-in TOML reader) and NumPy. Movies additionally need Matplotlib and the \code{ffmpeg} program on the system path. No compilation or installation step is required.
+
+The simplest run uses the built-in defaults, which are the same as the \code{free\_hot} example:
+
+\begin{lstlisting}
+python mdtrack.py
+\end{lstlisting}
+
+This writes \code{traj.npz}, which holds the data, and \code{traj.params.json}, which records the parameters. To run one of the supplied examples and make a movie of it,
+
+\begin{lstlisting}
+python mdtrack.py --config examples/tube_poiseuille.toml
+python make_movie.py tube_poiseuille.npz
+\end{lstlisting}
+
+Any parameter in the input file can be overridden on the command line, which is convenient for parameter scans:
+
+\begin{lstlisting}
+python mdtrack.py --config examples/tube_poiseuille.toml --T 0.6 --seed 7 --out scan_T06
+\end{lstlisting}
+
+The command \code{python mdtrack.py --help} lists every parameter with its default value, and \code{python check.py} runs the validation tests in about twenty seconds.
+
+From Python, the same run can be driven directly, which is useful inside notebooks or scripts that generate many datasets:
+
+\begin{lstlisting}[language=Python]
+import mdtrack as md
+p = md.Params(N=300, T=0.6, tube=True, R_tube=6.0, out="run_a")
+data = md.run(p)            # also writes run_a.npz and run_a.params.json
+x = data["x"]               # shape (n_snapshots, N, 3)
+\end{lstlisting}
+
+% =====================================================================
+\clearpage
+\section{Inputs: the input file and the command line}\label{sec:inputs}
+
+This section describes how parameters reach the code. The short version is that there are three layers, and each one overrides the one before it.
+
+The first layer is the set of built-in defaults, which live in the \code{Params} class at the top of \code{mdtrack.py}. The second layer is an optional input file in TOML format, given with \code{--config}. The third layer is any command-line flag of the form \code{--name value}. A run therefore never depends on hidden state: the defaults are visible in one place in the code, and the exact parameters used are written to \code{<out>.params.json} and also stored inside the data file.
+
+The input file is plain text. Parameters can be grouped into sections with any names, because the reader flattens sections before using them; the sections exist only to make the file easier to read. The following file is one of the supplied examples.
+
+\begin{lstlisting}
+# LJ blob confined in a tube along x with a parabolic (Poiseuille) flow.
+
+[system]
+N = 200
+
+[potential]
+potential = "lj"
+rc = 2.5
+
+[initial]
+rho_init = 0.3
+r_min = 0.9
+
+[bath]
+T = 0.8
+gamma = 0.5
+flow = "poiseuille"
+drift = [1.0, 0.0, 0.0]     # centreline speed
+
+[confinement]
+tube = true
+R_tube = 5.0
+k_wall = 20.0
+
+[run]
+dt = 0.005
+n_steps = 20000
+n_dump = 50
+seed = 1
+
+[output]
+out = "tube_poiseuille"
+\end{lstlisting}
+
+Any parameter left out of the file keeps its default. A misspelled parameter name stops the run with a list of valid names, rather than being silently ignored, and inconsistent settings, such as a Poiseuille flow without a tube, are reported before the simulation starts. Boolean flags on the command line take the forms \code{--tube} and \code{--no-tube}, and the three-component \code{drift} is given as \code{--drift 0.5 0 0}.
+
+% =====================================================================
+\clearpage
+\section{Parameters}\label{sec:params}
+
+This section is the reference list. All quantities are in reduced units, which by default means $\sigma=\epsilon=m=k_B=1$ and time is measured in $\tau=\sigma\sqrt{m/\epsilon}$; Section~\ref{sec:units} explains how to map these units onto a real experiment.
+
+{\small
+\begin{longtable}{>{\ttfamily}l >{\ttfamily}l p{0.56\textwidth}}
+\toprule
+\normalfont Name & \normalfont Default & Meaning \\
+\midrule
+\endhead
+\multicolumn{3}{l}{\itshape System} \\
+N & 200 & Number of particles. \\
+m & 1.0 & Particle mass. All particles are identical. \\[0.3em]
+\multicolumn{3}{l}{\itshape Pair potential} \\
+potential & "lj" & Which potential to use: \code{"lj"} or \code{"yukawa"}. \\
+eps & 1.0 & Lennard-Jones well depth $\epsilon$. \\
+sigma & 1.0 & Lennard-Jones length $\sigma$. \\
+A\_yuk & 1.0 & Yukawa amplitude $A$ in $u(r)=A\,e^{-r/\lambda_D}/r$. \\
+lambda\_D & 1.0 & Yukawa screening length $\lambda_D$. \\
+rc & 2.5 & Cutoff distance, in absolute units, for either potential. \\[0.3em]
+\multicolumn{3}{l}{\itshape Initial state} \\
+rho\_init & 0.3 & Number density of the initial spherical blob; this sets its radius $R=(3N/4\pi\rho)^{1/3}$. \\
+r\_min & 0.9 & Minimum allowed initial distance between any two particles. \\[0.3em]
+\multicolumn{3}{l}{\itshape Langevin bath and flow} \\
+T & 0.8 & Bath temperature $k_BT$, defined in the frame moving with the local flow. \\
+gamma & 0.5 & Friction rate $\gamma$ (inverse time). Zero turns the bath off and gives plain velocity Verlet. \\
+flow & "uniform" & Background flow: \code{"uniform"} or \code{"poiseuille"}. \\
+drift & [0.5, 0, 0] & For a uniform flow, the flow velocity vector. For Poiseuille flow, the first component is the centreline speed along $x$. \\[0.3em]
+\multicolumn{3}{l}{\itshape Confinement} \\
+tube & false & Turn on a cylindrical tube whose axis is the $x$ axis. \\
+R\_tube & 8.0 & Tube radius. \\
+k\_wall & 20.0 & Stiffness of the harmonic wall that acts beyond $R_\text{tube}$. \\[0.3em]
+\multicolumn{3}{l}{\itshape Time stepping} \\
+dt & 0.005 & Time step. \\
+n\_steps & 20000 & Number of time steps. \\
+n\_dump & 50 & Save a snapshot every \code{n\_dump} steps, so frames are $\Delta t_\text{frame}=n_\text{dump}\,\delta t$ apart. \\
+seed & 1 & Random seed for the initial state and the noise. The same seed reproduces a run exactly. \\[0.3em]
+\multicolumn{3}{l}{\itshape Output} \\
+out & "traj" & File stem: the run writes \code{<out>.npz} and \code{<out>.params.json}. \\
+save\_velocities & true & Store velocities in the output. \\
+save\_forces & true & Store pair forces, wall forces and flow velocities in the output. \\
+verbose & true & Print progress. \\
+\bottomrule
+\end{longtable}
+}
+
+A few choices are worth explaining. The default temperature, $T=0.8$, is warm enough that the default blob steadily evaporates in open space, while $T=0.5$ gives a cohesive droplet that loses only a few particles. The default friction, $\gamma=0.5$, relaxes velocities toward the flow in about two time units, which is long compared with the time step and short compared with the run. The default time step of $0.005\,\tau$ is a standard, conservative value for Lennard-Jones systems at these temperatures.
+
+% =====================================================================
+\clearpage
+\section{Physical model and numerical methods}\label{sec:methods}
+
+This section states the equations the code solves and how it solves them. It is the part to read before trusting the output for a quantitative test.
+
+\subsection{Equation of motion}
+
+Each particle $i$ obeys the Langevin equation
+\begin{equation}
+m\,\dot{\mathbf v}_i = \sum_{j\neq i}\mathbf F_\text{pair}(\mathbf r_i-\mathbf r_j) + \mathbf F_\text{wall}(\mathbf r_i) - m\gamma\,\bigl[\mathbf v_i-\mathbf u(\mathbf r_i,t)\bigr] + \sqrt{2m\gamma k_BT}\;\boldsymbol\xi_i(t),
+\label{eq:eom}
+\end{equation}
+where $\mathbf u(\mathbf r,t)$ is the prescribed background flow and $\boldsymbol\xi_i$ is Gaussian white noise with $\langle\xi_{i\alpha}(t)\xi_{j\beta}(t')\rangle=\delta_{ij}\delta_{\alpha\beta}\delta(t-t')$. The friction acts on the velocity relative to the flow, not on the absolute velocity. This is the physically correct form for drag by a moving background fluid, such as neutral gas in a dusty plasma, and it has an important practical consequence: the bath thermalizes the particles in the frame of the flow while leaving the drift intact. A friction that acted on the absolute velocity would instead bring the whole cloud to rest in a time of order $1/\gamma$. The noise strength follows from the fluctuation--dissipation relation, so in steady state the peculiar velocities $\mathbf v_i-\mathbf u$ are Maxwellian at temperature $T$.
+
+\subsection{Pair potentials}
+
+The Lennard-Jones potential is $u(r)=4\epsilon[(\sigma/r)^{12}-(\sigma/r)^6]$, and the Yukawa (screened Coulomb) potential is $u(r)=A\,e^{-r/\lambda_D}/r$. Both are cut off at $r_c$ and shifted by a constant so that $u(r_c)=0$; the force is truncated at $r_c$ without shifting. With the defaults ($r_c=2.5\sigma$ for Lennard-Jones) the force jumps by about $0.04\,\epsilon/\sigma$ at the cutoff, which has no visible effect on energy conservation at the default time step. Internally, each potential is a function that receives squared distances and returns the pair energy and the quantity $f(r)/r=-u'(r)/r$, which lets the force vector be formed without a square root.
+
+Forces are computed over all pairs, vectorized with NumPy. The cost per step grows as $N^2$ in both time and memory, which is comfortable up to $N$ of about two thousand and becomes slow beyond that (Section~\ref{sec:custom} describes the replacement).
+
+\subsection{Confinement and flow}
+
+When \code{tube} is on, a particle whose distance from the $x$ axis, $r_\perp=\sqrt{y^2+z^2}$, exceeds $R_\text{tube}$ feels a radial restoring force $-k_\text{wall}(r_\perp-R_\text{tube})\,\hat{\mathbf r}_\perp$. There is no force along $x$, so the tube confines the cloud sideways but lets it stream freely. The wall is soft, so particles can penetrate slightly beyond $R_\text{tube}$ by an amount of order $\sqrt{k_BT/k_\text{wall}}$.
+
+Two flows are built in. The uniform flow is $\mathbf u=\mathbf u_0$ everywhere. The Poiseuille flow is $\mathbf u=u_0(1-r_\perp^2/R_\text{tube}^2)\,\hat{\mathbf x}$ inside the tube and zero outside, so particles near the wall are advected more slowly than particles on the axis, which produces shear.
+
+\subsection{Time integration}
+
+The integrator is velocity Verlet with an exact Ornstein--Uhlenbeck velocity update inserted in the middle of each step. This splitting is known as BAOAB \cite{lm2013}. In one step of length $\delta t$, the code applies a half kick from the forces (B), a half drift of the positions (A), the stochastic update (O), a second half drift (A), a single new force evaluation, and a second half kick (B):
+\begin{align*}
+\mathbf v &\leftarrow \mathbf v + \tfrac{\delta t}{2m}\mathbf F, \qquad
+\mathbf r \leftarrow \mathbf r + \tfrac{\delta t}{2}\mathbf v,\\
+\mathbf v &\leftarrow \mathbf u + c_1(\mathbf v-\mathbf u) + c_2\,\boldsymbol\eta, \qquad c_1=e^{-\gamma\delta t},\quad c_2=\sqrt{(1-c_1^2)k_BT/m},\\
+\mathbf r &\leftarrow \mathbf r + \tfrac{\delta t}{2}\mathbf v, \qquad \mathbf F\leftarrow\mathbf F(\mathbf r), \qquad
+\mathbf v \leftarrow \mathbf v + \tfrac{\delta t}{2m}\mathbf F,
+\end{align*}
+where $\boldsymbol\eta$ is a vector of independent standard normal numbers and $\mathbf u$ is evaluated at the mid-step positions. The O step is the exact solution of the friction-plus-noise part of Eq.~\eqref{eq:eom} over a time $\delta t$ with $\mathbf u$ held fixed, so it is stable for any $\gamma\delta t$. When $\gamma=0$ the O step is skipped, the two half drifts combine into one full drift, and the scheme is exactly velocity Verlet, which conserves energy to second order in $\delta t$. BAOAB is also known for giving accurate configurational statistics at relatively large time steps, which matters when the data are used to test structural or force-inference methods.
+
+\subsection{Initial state}
+
+Positions are drawn uniformly inside a sphere of radius $R=(3N/4\pi\rho_\text{init})^{1/3}$ centred at the origin, and a candidate is accepted only if it lies at least $r_\text{min}$ from every particle already placed (random sequential addition). With a tube, candidates must also lie inside the tube, so when $R>R_\text{tube}$ the initial cloud is a sphere with its sides trimmed. Random sequential addition jams near a packing fraction of about 0.38, and the code stops with a message if it cannot place all particles. Velocities are drawn from a Maxwell--Boltzmann distribution at $T$, the centre-of-mass velocity is removed, and the local flow velocity is added to each particle. Because random positions are not an equilibrium structure, the potential energy and kinetic temperature relax during the first few time units; data from that period can be discarded if equilibrium is needed.
+
+\subsection{Choosing the time step}
+
+The time step must resolve the fastest motion in the system, which is usually the hardest close collision. A reliable test is to rerun a short case with \code{--gamma 0} and check that the total energy is conserved, using the code in Section~\ref{sec:output}. For Lennard-Jones near $T\sim1$, $\delta t=0.005\tau$ conserves energy to about $10^{-3}$ per particle over ten time units, and halving the step reduces the error by a factor of four, as it should.
+
+% =====================================================================
+\clearpage
+\section{Output}\label{sec:output}
+
+This section describes what a run writes and how to read it. The key point for validation work is that the saved forces, together with the parameters, give the full deterministic part of Eq.~\eqref{eq:eom} at every frame.
+
+Each run writes two files. The file \code{<out>.params.json} is a human-readable record of every parameter, including the seed. The file \code{<out>.npz} is a compressed NumPy archive containing the arrays below; snapshot $k$ is at time $k\,n_\text{dump}\,\delta t$, and snapshot 0 is the initial state.
+
+\begin{center}
+\small
+\begin{tabular}{>{\ttfamily}l >{\ttfamily}l p{0.55\textwidth}}
+\toprule
+\normalfont Key & \normalfont Shape & Contents \\
+\midrule
+t & (n\_snap,) & Time of each snapshot. \\
+x & (n\_snap, N, 3) & Positions. \\
+v & (n\_snap, N, 3) & Velocities (if \code{save\_velocities}). \\
+f\_pair & (n\_snap, N, 3) & Total pair force on each particle (if \code{save\_forces}). \\
+f\_wall & (n\_snap, N, 3) & Confinement force; zero without a tube (if \code{save\_forces}). \\
+u\_flow & (n\_snap, N, 3) & Flow velocity at each particle's position (if \code{save\_forces}). \\
+ids & (N,) & Particle labels $0,\dots,N-1$. Row $i$ is always the same particle. \\
+T\_kin & (n\_snap,) & Kinetic temperature in the flow frame, $m\langle|\mathbf v-\mathbf u|^2\rangle/3$. \\
+U\_pot & (n\_snap,) & Total pair potential energy. \\
+params & string & The parameters as JSON. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Reading a file takes a few lines:
+
+\begin{lstlisting}[language=Python]
+import json, numpy as np
+d = np.load("tube_poiseuille.npz")
+p = json.loads(str(d["params"]))
+x, v, t = d["x"], d["v"], d["t"]
+F_det = d["f_pair"] + d["f_wall"]                 # deterministic force
+F_drag = -p["m"] * p["gamma"] * (v - d["u_flow"]) # mean bath force
+# energy check for a gamma = 0 run:
+E = 0.5 * p["m"] * (v**2).sum(axis=(1, 2)) + d["U_pot"]
+\end{lstlisting}
+
+The stochastic force is not saved, because in the BAOAB scheme it does not exist as a single force at a single instant; it enters only through the exact update over a whole step. Everything else in Eq.~\eqref{eq:eom} is available, and the noise strength is fixed by $\gamma$ and $T$. The particle identities are exact, so the data also serve as ground truth for testing a linking algorithm.
+
+Memory and disk use scale as $n_\text{snap}\times N$. Each saved vector array takes $24\,n_\text{snap}N$ bytes, so with all arrays on, a run with $N=1000$ and 1000 snapshots holds about 120\,MB in memory before compression. Turning off \code{save\_forces} or \code{save\_velocities} reduces this when only positions are needed.
+
+\subsection{Movies}
+
+The script \code{make\_movie.py} renders an output file as an mp4. The left panel is a 3D view and the right panel is the $x$--$y$ projection, roughly what a camera looking along $z$ would record. Each particle keeps its colour throughout, and short trails show recent motion. The axis limits are fixed for the whole movie and cover the 1st to 99th percentiles of the positions, so a few evaporated particles do not shrink the view. The option \code{--comoving} subtracts the median $x$ position at each frame, so the view follows a drifting droplet; \code{--trail}, \code{--fps} and \code{--stride} control trail length, frame rate and frame skipping. Rendering takes roughly a minute for 400 frames of 200 particles.
+
+% =====================================================================
+\clearpage
+\section{Adapting the code to an experiment}\label{sec:custom}
+
+This section is for the person who has to make the synthetic data look like a particular experiment. The code is organized so that each change below touches one function.
+
+\subsection{Mapping reduced units onto the experiment}\label{sec:units}
+
+The code works in units where one length unit $L_0$, one energy unit $E_0$ and one mass unit $M_0$ are all equal to one, so the time unit is $t_0=L_0\sqrt{M_0/E_0}$. To match an experiment, choose these three units, express every physical quantity in them, and enter the resulting numbers. The temperature parameter is $k_BT/E_0$, the friction rate is $\gamma t_0$, and the time between saved frames is $n_\text{dump}\,\delta t\,t_0$ in physical time. If a camera records at frame rate $f_\text{cam}$, choose $n_\text{dump}=1/(f_\text{cam}\,\delta t\,t_0)$, rounded to an integer, so that one saved snapshot corresponds to one camera frame.
+
+For a dusty plasma the natural choice uses the Yukawa potential. Take $L_0$ to be the Wigner--Seitz radius $a=(3/4\pi n)^{1/3}$, $E_0=Q^2/(4\pi\varepsilon_0 a)$, and $M_0$ the grain mass. Then \code{A\_yuk}$\,=1$, \code{lambda\_D}$\,=1/\kappa$ with $\kappa=a/\lambda_D$, \code{rho\_init}$\,=3/(4\pi)\approx0.239$, and \code{T}$\,=1/\Gamma$, where $\Gamma=Q^2/(4\pi\varepsilon_0 a k_BT)$ is the coupling parameter. The time unit is $t_0=\sqrt{3}/\omega_p$, where $\omega_p$ is the dust plasma frequency. The friction rate $\gamma$ is the neutral-drag (Epstein) rate, which scales with the gas pressure, and the drift is the gas flow velocity. Because the Yukawa interaction is purely repulsive, an unconfined cloud expands, so a dusty-plasma model normally also needs confinement (Section~\ref{sec:conf}). Strongly coupled cases ($\Gamma$ of order 100) have a small $T$, and the time step should then be checked with the energy test in Section~\ref{sec:methods}.
+
+\subsection{A new pair potential}
+
+Write a factory function that takes the parameters and returns a function of squared distance, then register it. As an example, a soft-sphere repulsion $u=\epsilon(\sigma/r)^{n}$ with $n=12$ is
+
+\begin{lstlisting}[language=Python]
+def make_softsphere(p):
+    def pair(r2):
+        sr12 = (p.sigma**2 / r2) ** 6
+        u = p.eps * sr12
+        f_over_r = 12.0 * p.eps * sr12 / r2       # -(du/dr)/r
+        return u, f_over_r
+    return pair
+
+POTENTIALS = {"lj": make_lj, "yukawa": make_yukawa,
+              "softsphere": make_softsphere}
+\end{lstlisting}
+
+The new name is then accepted as \code{potential = "softsphere"}. Any new parameters must be added to the \code{Params} class with a default and a comment, after which they work in input files and on the command line automatically. A tabulated potential, for instance one inferred from experiment, fits the same pattern by interpolating $u$ and $f/r$ on a grid of $r^2$. After adding a potential, run \code{check.py}, which tests every registered potential for consistency between force and energy.
+
+\subsection{A new flow field}
+
+Add a branch to \code{flow\_velocity}, which receives all positions and the time, and allow the new name in \code{Params.validate}. A linear shear flow $u_x=s\,y$, for example, is
+
+\begin{lstlisting}[language=Python]
+elif p.flow == "shear":
+    u[:, 0] = p.drift[0] * x[:, 1]     # drift[0] used as the shear rate s
+\end{lstlisting}
+
+Time-dependent flows use the argument \code{t}, and flows taken from a measured or simulated velocity field can be interpolated here. Because the bath relaxes particles toward the local $\mathbf u$, the particles behave as inertial tracers with response time $1/\gamma$, which makes this the place to generate tracer data in prescribed turbulent or vortical flows. Note that the coupling is one way: the particles feel the flow, but the flow does not feel the particles.
+
+\subsection{A different confinement}\label{sec:conf}
+
+Edit \code{wall\_forces}, which returns one force vector per particle. A harmonic trap that is soft along the flow and stiff across it, a common configuration in dusty-plasma experiments, could be
+
+\begin{lstlisting}[language=Python]
+def wall_forces(x, p):
+    k = np.array([0.01, 0.5, 0.5])     # spring constants along x, y, z
+    return -k * x
+\end{lstlisting}
+
+A trap centred at the origin opposes a uniform drift, so for a trapped cloud the drift should be set to zero or the trap centre should move with the flow. The wall forces are saved separately from the pair forces, so the confinement can be subtracted exactly when testing force inference.
+
+\subsection{Making the data look measured}
+
+The code writes clean trajectories on purpose. Measurement effects are best added afterwards, in a separate script, so that the same clean run can be degraded in several ways and every error can be traced to its source. The usual effects are localization noise, a finite field of view, missed detections and lost identities, and each is a few lines of NumPy:
+
+\begin{lstlisting}[language=Python]
+rng = np.random.default_rng(0)
+xm = x + rng.normal(0, 0.05, x.shape)              # localization error
+inview = np.abs(xm[..., 2]) < 2.0                  # thin light sheet in z
+detected = inview & (rng.random(x.shape[:2]) > 0.02)  # 2% missed detections
+frames = [rng.permutation(xm[k][detected[k]]) for k in range(len(xm))]
+                                                   # unlabelled, shuffled
+\end{lstlisting}
+
+The last line produces what a camera delivers: an unordered list of positions per frame, with no identities, which is the input a linking algorithm expects. The \code{ids} array in the original file is then the answer key.
+
+\subsection{Larger systems}
+
+For $N$ beyond about two thousand, replace \code{pair\_forces} with a cell-list or neighbour-list version that has the same signature, returning forces of shape $(N,3)$ and the total energy. A compiled kernel (Numba or JAX) gives a further large speedup. Nothing else in the code depends on how the forces are computed. With open boundaries and a drifting, spreading cloud, a cell list must be built over the current bounding box at each step, or rebuilt whenever the cloud has moved by more than the skin distance.
+
+% =====================================================================
+\clearpage
+\section{Validation}\label{sec:validation}
+
+This section records the checks that establish the code is correct. They are built into \code{check.py}, which should be rerun after any change.
+
+The script tests seven properties. First, for every registered potential, the computed forces agree with the negative gradient of the energy, obtained by finite differences, to a relative error of about $10^{-8}$. Second, the pair forces sum to zero to round-off, as Newton's third law requires. Third, with the bath off, the total energy is conserved to $7\times10^{-4}$ per particle over ten time units at $\delta t=0.004$, and the error falls by a factor of 4.2 when the step is halved, confirming second-order accuracy. Fourth, with the bath off, the centre-of-mass velocity equals the initial drift to round-off. Fifth, with the bath on, the time-averaged kinetic temperature in the flow frame is within 2\% of the target. Sixth, the mean centre-of-mass velocity stays at the imposed drift, and its fluctuations have the expected size $\sqrt{k_BT/mN}$, which shows that the friction acts relative to the flow and that the noise has the right strength. Seventh, two runs with the same seed produce bit-identical trajectories. All eleven individual checks pass with the code as delivered.
+
+The four supplied examples also serve as qualitative checks. In \code{free\_cold} ($T=0.5$) the blob condenses into a droplet that holds together while it drifts, apart from a few evaporated particles. In \code{free\_hot} ($T=0.8$) the same blob drifts and steadily evaporates, its potential energy rising toward zero. In \code{tube\_poiseuille} a liquid slug moves down the tube, and particles that evaporate toward the wall fall behind because the flow is slower there. In \code{yukawa\_tube} the purely repulsive cloud spreads along the tube while drifting.
+
+% =====================================================================
+\clearpage
+\section{Limitations and things to know}
+
+This section collects behaviour that is by design but may surprise a new user.
+
+Open boundaries mean that nothing holds an unconfined cloud together except its own attraction. A Lennard-Jones cloud loses particles by evaporation at any temperature, slowly at $T=0.5$ and steadily at $T=0.8$, and a Yukawa cloud always expands; both are physical, but they mean the number of particles in any fixed field of view changes with time. The tube addresses this sideways but not along the flow.
+
+The kinetic temperature reported in \code{T\_kin} agrees with the target to within a few per cent in steady state. It is a full-step velocity estimate, which carries a small time-step error in any Langevin scheme; configurational quantities from BAOAB are more accurate than this. During the first few time units, and in expanding clouds, \code{T\_kin} departs from $T$ because potential energy is being converted to kinetic energy faster than the bath removes it.
+
+All particles have the same mass and interact through the same potential, so mixtures require changes to the mass handling and to the potential interface. The flow is prescribed and is not affected by the particles, and there are no hydrodynamic interactions between particles. The all-pairs force loop limits practical system sizes to a few thousand particles, as discussed above.
+
+If \code{n\_steps} is not a multiple of \code{n\_dump}, the steps after the last full interval are computed but not saved.
+
+% =====================================================================
+\clearpage
+\appendix
+\section{Map of the code}
+
+This appendix is a guide for a reader opening \code{mdtrack.py} for the first time. The file is organized in eight short blocks, each introduced by a comment banner that explains what it does and how to change it.
+
+The first block is the \code{Params} class, which holds every parameter with its default and a one-line description, together with a \code{validate} method that catches inconsistent settings. The second block holds the pair potentials and the \code{POTENTIALS} registry. The third is \code{pair\_forces}, the all-pairs force and energy loop. The fourth is \code{wall\_forces}, the tube confinement. The fifth is \code{flow\_velocity}, the background flow. The sixth builds the initial state with \code{random\_blob} and \code{initial\_velocities}. The seventh is \code{run}, which contains the time loop and writes the output; the five lines of the BAOAB step are labelled B, A, O, A, B in the code. The eighth block reads the input file and the command line. A reader who wants to understand the whole code should read \code{run} first and then the functions it calls, in that order.
+
+\begin{thebibliography}{9}
+\bibitem{lm2013} B.~Leimkuhler and C.~Matthews, ``Rational construction of stochastic numerical methods for molecular sampling,'' Applied Mathematics Research eXpress \textbf{2013}, 34--56 (2013).
+\end{thebibliography}
+
+\end{document}
