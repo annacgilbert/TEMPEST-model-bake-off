@@ -155,7 +155,9 @@ particle's identity; an unmatched one is spurious.
 
 **Score.** The point-level metrics, with a true link defined as two
 consecutive in-view appearances of a particle at most 3 sweeps apart, whether
-or not they were detected. In addition:
+or not they were detected. A missed detection therefore costs recall. A
+submitted link that joins the same particle across appearances that were all
+undetected is ignored, not false. In addition:
 
 | Metric | Definition |
 |---|---|
@@ -170,18 +172,30 @@ Image-level entries are ranked by link F1 averaged over both settings and the
 and total counts, the sheet profile between two slices, the coordinate
 convention, and the noise statistics each reproduce their exact values.
 
-**Reference detector** (smooth, 3D local maxima above a threshold, centroid in
-a 7 × 7 × 3 window), on `tube_poiseuille` seed 101 at stride 4:
+**Reference baseline.** Detector: smooth, 3D local maxima above a threshold,
+centroid in a 7 × 7 × 3 window. Linker: the point-level reference linker
+(frame-to-frame assignment, distance cutoff, no memory), applied to the
+detections. Development seed 101, 201 sweeps per run.
 
-| Setting | Sweeps | Recall | Precision | RMS x, y (px) | RMS z (slices) |
-|---|---|---|---|---|---|
-| Bright | 101 | 1.000 | 0.994 | 0.084, 0.070 | 0.143 |
-| Dim | first 20 | 0.978 | 0.895 | 0.335, 0.329 | 0.226 |
+| Case | Setting | In view, first to last sweep | Detection recall | Detection precision | RMS x, y (px) | RMS z (slices) | Link F1 | Swaps | Breaks | Coverage |
+|---|---|---|---|---|---|---|---|---|---|---|
+| free_cold | Bright | 200 to 177 | 1.000 | 0.999 | 0.070, 0.072 | 0.144 | 0.999 | 41 | 12 | 0.966 |
+| free_cold | Dim | 200 to 177 | 0.977 | 0.892 | 0.333, 0.335 | 0.226 | 0.952 | 336 | 3032 | 0.422 |
+| free_hot | Bright | 200 to 11 | 1.000 | 0.989 | 0.073, 0.086 | 0.145 | 0.984 | 305 | 150 | 0.743 |
+| free_hot | Dim | 200 to 11 | 0.976 | 0.769 | 0.333, 0.342 | 0.227 | 0.908 | 1319 | 1354 | 0.497 |
+| tube_poiseuille | Bright | 200 to 99 | 1.000 | 0.994 | 0.086, 0.070 | 0.143 | 0.986 | 547 | 324 | 0.793 |
+| tube_poiseuille | Dim | 200 to 99 | 0.977 | 0.873 | 0.342, 0.332 | 0.225 | 0.907 | 2670 | 3148 | 0.324 |
+| yukawa_tube | Bright | 200 to 61 | 1.000 | 0.991 | 0.094, 0.070 | 0.144 | 0.993 | 203 | 57 | 0.874 |
+| yukawa_tube | Dim | 200 to 61 | 0.973 | 0.799 | 0.354, 0.336 | 0.226 | 0.948 | 727 | 1104 | 0.617 |
 
-Its z estimates pile up at slice centres (about 57% and 74% of detections in
-the central fifth of a slice, for bright and dim), and the bright x estimates
-avoid pixel edges. The thresholds were picked on these same files. No linker
-has been run on the image level yet.
+These numbers are optimistic for this method in two ways. The detection
+thresholds (40 counts bright, 10 dim) were picked on `tube_poiseuille` seed
+101, and the linker's cutoff was picked per file as the best of 0.5, 0.75,
+1.0, 1.5, 2.5 on that same file.
+
+The detector's z estimates pile up at slice centres: 57% of bright and 69 to
+72% of dim detections fall in the central fifth of a slice, against 20% for an
+unbiased estimate. In x and y the figures are 24% bright and 34 to 37% dim.
 
 ## Rules
 

@@ -1,8 +1,7 @@
 # Burton Sprint Plan
 
-Status: draft for review, revised 2026-11-23. This revision replaces the
-2026-11-09 draft and brings the plan in line with the 2026-11-11 meeting
-with the Burton lab and the kickoff deck of 2026-11-16
+Status: draft for review, revised 2026-11-30. It follows the 2026-11-11
+meeting with the Burton lab and the kickoff deck of 2026-11-16
 (`shared/presentations/AI_agent_tutorial.pptx`, slides 9 to 19).
 
 Each item below is marked as one of:
@@ -14,8 +13,6 @@ Each item below is marked as one of:
   here.
 
 Nothing is binding until recorded in `model-bakeoff/docs/DECISIONS.md`.
-The 2026-11-09 draft is in Git history
-(`git show 1140243:burton-sprint/docs/SPRINT_PLAN.md`).
 
 ## Summary
 
@@ -29,8 +26,6 @@ e2505725122, 2025; arXiv:2310.05273).
   particle tracking.
 - **Dates (fixed):** Monday 2026-11-30 to Friday 2026-12-18, with a
   checkpoint every Friday morning, live or asynchronous.
-- **Out of scope (fixed):** force inference. It is the lab's own line of
-  work, and not all of its authors are part of TEMPEST.
 - **Deliverable (proposed):** a scorecard that every tracker is held to, on
   a frozen synthetic test set and then on the lab's runs, and a short report
   that includes failures and inconclusive results. Whether the sprint also
@@ -42,10 +37,14 @@ Set by the lead on 2026-11-23 (fixed). The sprint is run like a three-week
 homework exercise: the participants, working with their own agents, write
 the code. That includes the code that gets the data.
 
-- **The repository starts as scaffolding.** It holds this plan, the MCP
-  specification, the paper, and an empty package. There is no loader, no
-  manifest, and no tracker, on purpose. Nobody, including the lead and the
-  lead's agents, builds these ahead of the sprint.
+- **The repository starts with the benchmark, not the solutions.** It holds
+  this plan, the MCP specification, the paper, and the synthetic ground
+  truth that every tracker is scored against: the `mdtrack/` simulator, the
+  image renderer `src/burton_sprint/synth_images.py`, and the bake-off
+  directions in `TRACKING_BAKEOFF.md` (proposed). There is no loader, no
+  manifest, no tracker, and no scoring harness, on purpose. Nobody,
+  including the lead and the lead's agents, builds these for the
+  participants.
 - **Each workstream below is an assignment.** It states what to build, what
   "done" means, and what to hand in at each Friday checkpoint. How to build
   it is for the workstream owner to decide and write down.
@@ -61,17 +60,6 @@ the code. That includes the code that gets the data.
   membership of the TEMPEST Slack, where the data link and day-to-day
   coordination live. Anyone new to either should get set up, and make one
   practice commit, before 30 November.
-
-## What changed since the 2026-11-09 draft
-
-| | Draft of 2026-11-09 | After the 2026-11-11 meeting |
-|---|---|---|
-| Lead question | Is the pairwise force law an adequate closure? | How well can we find and follow the particles? |
-| Inference code | Run the lab's model as a baseline, then extend it | Out of scope; it is the lab's own line of work |
-| Data | TIFF stacks promised, transfer unknown | Three of the five published runs shared by the lab as `.cine` video; participants fetch them with their own code; new data later in the year |
-| Beyond pairwise | Workstream D, weeks 2 and 3 | Parked unless the team decides otherwise (open) |
-| Lab code | An updated version to come from Justin | Use the repaired 2D code, not the paper's repository, which has a plotting error |
-| Workstreams | Four: data access, tracking benchmark, pairwise baseline, beyond pairwise | Five, all on tracking (proposed) |
 
 ## What the paper provides
 
@@ -109,9 +97,6 @@ lead's handwritten notes.
   sub-pixel refinement, tunable particle size.
 - **Rig.** 10 μm particles in a 100 μm laser sheet, on an arm that tilts.
   Scanning now reaches 500 Hz, up from 200 Hz.
-- **Many-body onset.** Justin's view is that pairwise forces hold at 9 to 18
-  particles, the range of the published runs. Near 40 particles, three can
-  approach closely and n-body terms matter.
 - **What the lab would like.** "Even a clickable, very user-friendly
   tracking software would be great."
 - **Metadata.** Pressure, power, and particle sizes are known. The
@@ -172,16 +157,17 @@ Still to find out:
 
 - Justin's paper on 3D imaging, offered at the meeting.
 - A pointer to SPIFF.
-- The repaired 2D code. Anything the lab provides goes in `../external/`,
+- The repaired 2D code, to be used in place of the paper's repository, which
+  has a plotting error. Anything the lab provides goes in `../external/`,
   which is git-ignored apart from its README.
 
 Who follows up on each is open.
 
 ## Workstreams (proposed)
 
-All five are on tracking. The split of the old tracking benchmark into C and
-D follows the two problems the lab named: pixel locking is a detection
-problem, and track separation is a linking problem.
+All five are on tracking. C and D follow the two problems the lab named:
+pixel locking is a detection problem, and track separation is a linking
+problem.
 
 | Workstream | Weeks | People | Produces |
 |---|---|---|---|
@@ -217,6 +203,9 @@ sprint, and document it so the other four workstreams can use it on day 2.
 - Day 2 to 5: read-only MCP tools for listing runs, reading metadata, and
   fetching frames or sweep volumes by range.
 
+The loader and manifests use a schema that other data sources could fit
+later without redesign.
+
 To settle on day 1 and write down: how the code authenticates to the shared
 folder, where the cache lives by default, and which `.cine` reader is used
 and how it was checked.
@@ -237,16 +226,23 @@ render them into image sweeps through a forward model of the scanning sheet,
 the particle point-spread function, and camera noise, calibrated to the
 lab's frames.
 
+The starting point is in the repository: `mdtrack/` produces the
+trajectories and `src/burton_sprint/synth_images.py` renders them. The
+renderer's spot width, brightness, and noise are round numbers, and it shows
+every slice of a sweep at the same instant. The assignment is to calibrate
+it to the lab's frames and to add what the comparison shows is missing.
+
 - The sheet position comes from the calibration; its uncertainty is carried
   into z error.
 - The gap between synthetic and real frames is measured and reported.
 
-Acceptance: synthetic sweeps with exact known positions exist by the end of
-week 1, and by the end of week 2 a person, not an agent, has judged whether
-they look enough like the lab's frames for the scorecard to mean anything.
+Acceptance: by the end of week 1 the renderer's parameters are fitted to
+the lab's frames, and by the end of week 2 a person, not an agent, has
+judged whether the synthetic sweeps look enough like the lab's frames for
+the scorecard to mean anything.
 
-Hand in: on 4 December, the image model, a seeded configuration, and sample
-sweeps; on 11 December, the calibration against real frames and a written
+Hand in: on 4 December, the fitted image model, a seeded configuration, and
+sample sweeps; on 11 December, the calibration against real frames and a written
 judgment of the gap.
 
 ### C. Detection (weeks 1 to 3)
@@ -282,8 +278,12 @@ scored on synthetic sweeps; on 18 December, scores on the lab's runs.
 
 ### E. Scorecard and tool (weeks 2 to 3)
 
-- Owns the frozen synthetic test set, so nobody tunes on it.
-- Builds the scoring harness and produces the scorecard.
+- Owns the frozen synthetic test set, so nobody tunes on it: chooses the
+  test seeds and the held-out configuration in `TRACKING_BAKEOFF.md` and
+  keeps their truth files until scoring closes.
+- Builds the scoring harness to the definitions and gates in
+  `TRACKING_BAKEOFF.md`, reproduces its reference baseline tables, and
+  produces the scorecard.
 - Packages a tracker the lab can use, if the team decides to build one
   (open).
 
@@ -304,13 +304,11 @@ machine-readable metrics.
 
 - Every method runs on the same frozen synthetic test set, then on the
   lab's runs. Failed and non-converged runs go in the table.
+- On the synthetic test set, the metrics, the submission format, and the
+  rules are defined in `TRACKING_BAKEOFF.md`.
 - On real images there is no ground truth. Real-data scores measure
   agreement with the lab's published tracks, not correctness, and the report
   says so.
-- The 2026-11-09 draft had a "downstream force error" row that pushed each
-  tracker's output through the lab's force-inference model. It is dropped
-  because the inference code is out of scope. To ask Justin: would the lab
-  run that comparison itself?
 
 ## Schedule
 
@@ -378,18 +376,14 @@ answer, what to report) and brings the result to the first checkpoint.
 Put to the team on 2026-11-16. Record each outcome here and in
 `model-bakeoff/docs/DECISIONS.md`.
 
-1. **The beyond-pairwise test.** Park it for the new 40-particle data, or
-   keep a small version? The lead's recommendation is to park it.
-2. **Who takes which workstream.**
-3. **Tools and access before 30 November.** Which agent tools each person
+1. **Who takes which workstream.**
+2. **Tools and access before 30 November.** Which agent tools each person
    uses, who still needs the team plan, whether every participant can open
    the lab's shared data folder, and who still needs GitHub push access or
    to join the TEMPEST Slack.
-4. **The deliverable.** A scorecard and a short report; does the sprint also
+3. **The deliverable.** A scorecard and a short report; does the sprint also
    build the easy-to-use tracker?
-5. **Follow-ups with the lab.** Who chases the 3D imaging paper and SPIFF.
-6. **Later, not now.** PK-4 tracks, DRIAD simulations, and velocimetry from
-   Auburn and Baylor.
+4. **Follow-ups with the lab.** Who chases the 3D imaging paper and SPIFF.
 
 ## Risks
 
@@ -406,43 +400,3 @@ Put to the team on 2026-11-16. Record each outcome here and in
 | Unpublished lab code or data leaks into the public repository | Git-ignored folders only; manifests, not data, are committed |
 | MCP work overruns | The plain loader keeps everything else moving |
 | The 10- and 18-particle runs do not arrive | Report on the three runs in hand |
-
-## Parked: pairwise baseline and beyond-pairwise test
-
-Parked unless the team decides otherwise. The full design is in the
-2026-11-09 draft; the framing is kept here because it is the sprint's link
-to the rest of TEMPEST.
-
-- **Closure framing.** The retained state is the dust positions and
-  velocities; ions, electrons, and neutrals are eliminated. The paper's
-  pairwise force plus environment force and damping is the classical reduced
-  operator, and many-body or memory terms are its closure defect. This is
-  the effective-interaction stage of the dusty-plasma ladder in
-  `model-bakeoff/`.
-- **Why it is parked.** Force inference is the lab's own line of work, and
-  the published runs (9 to 18 particles) sit in the range where Justin
-  expects pairwise forces to hold. The question belongs with the new
-  40-particle data.
-- **What would carry over.** Controls first (a strictly pairwise simulation
-  to set the false-positive rate, a planted effect to set the detection
-  threshold), then experimental data; model-free diagnostics (residual
-  structure, three-particle correlations) before any extension of the lab's
-  model; and DRIAD, which resolves the ions, as the place where the defect
-  can be computed directly.
-- **What this sprint contributes to it.** Tracking with quantified error at
-  close separations is a precondition for any later claim about forces
-  there.
-
-## Additional datasets offered on 2026-11-11
-
-Auburn and Baylor can provide PK-4 particle tracks, DRIAD simulations, and
-velocimetry data; details are in `shared/docs/dusty_plasma_data_sources.md`.
-These are not part of this sprint. The loader and manifests should use a
-schema that other sources could fit later without redesign.
-
-## Out of scope
-
-- Force inference, including vertical forces and the pressure-dependent
-  charge-mass exponent.
-- A reproduction study of the paper's numbers.
-- Comparison with the model families in `model-bakeoff/`.

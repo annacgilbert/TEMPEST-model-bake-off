@@ -12,15 +12,16 @@ The sprint design is in [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md): six
 people in five workstreams covering data access, synthetic ground truth,
 detection, linking, and a scorecard that every tracker is held to.
 
-The sprint is run as an exercise for its participants. This folder is
-scaffolding: the plan, the MCP specification, the paper, and an empty
-package. The participants write the code, starting with the code that
-fetches the data. Nothing here downloads the data for you yet.
+The sprint is run as an exercise for its participants. This folder
+holds the plan, the MCP specification, the paper, and the synthetic ground
+truth that trackers are scored against. The participants write everything
+else, starting with the code that fetches the data. Nothing here downloads
+the data for you yet.
 
 Directions for the tracking bake-off on synthetic trajectories and images
 (proposed) are in [`docs/TRACKING_BAKEOFF.md`](docs/TRACKING_BAKEOFF.md). The
 renderer that turns `mdtrack/` trajectories into image sweeps is
-`src/burton_sprint/synth_images.py`; it is the one piece of code here.
+`src/burton_sprint/synth_images.py`.
 
 ## Directory map
 
