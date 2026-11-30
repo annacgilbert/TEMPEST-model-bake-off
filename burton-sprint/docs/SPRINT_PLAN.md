@@ -41,8 +41,9 @@ the code. That includes the code that gets the data.
   this plan, the MCP specification, the paper, and the synthetic ground
   truth that every tracker is scored against: the `mdtrack/` simulator, the
   image renderer `src/burton_sprint/synth_images.py`, and the bake-off
-  directions in `TRACKING_BAKEOFF.md` (proposed). There is no loader, no
-  manifest, no tracker, and no scoring harness, on purpose. Nobody,
+  directions in `TRACKING_BAKEOFF.md` (proposed), with the prototype scorer
+  and reference baselines behind its tables in `bakeoff_prototype/`. There
+  is no loader, no manifest, no tracker, and no scoring harness, on purpose. Nobody,
   including the lead and the lead's agents, builds these for the
   participants.
 - **Each workstream below is an assignment.** It states what to build, what

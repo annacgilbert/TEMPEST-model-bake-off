@@ -252,10 +252,10 @@ numbers are optimistic for this method. Tier A scored 1.000 on all four cases.
 | yukawa_tube | C | 0.010 | 0.981 | 300 | 1155 | 0.440 | 0.43 |
 | yukawa_tube | D | 0.110 | 0.909 | 1659 | 1903 | 0.386 | 0.63 |
 
-Produced 2026-11-30 with Python 3.13.0, NumPy 2.4.4, SciPy 1.17.1, by a
-prototype scorer that is not in the repository; the same holds for the
-reference detector below. The harness that reproduces these tables is
-workstream E's to write.
+Produced 2026-11-30 with Python 3.13.0, NumPy 2.4.4, SciPy 1.17.1, by
+`bakeoff_prototype/points.py`; the image-level table above is from
+`bakeoff_prototype/images.py`. These are prototypes. The scoring harness,
+which must reproduce both tables, is workstream E's to write.
 
 ## Limits
 
