@@ -37,6 +37,7 @@ Closure development, added on 2026-11-28:
 | `cases.py` | Training, validation, held-out and public hot-spot cases; truth generator and a scorer for any case. |
 | `entries/` | Closures built on top of `ChainClosure` by eight parallel studies, with their training scripts, weights and logs. `m*` are derived, `p*` are learned or tuned. |
 | `entries/consolidated_2026-11-28/` | One independent re-scoring of the recommended closures on the held-out and public cases (JSON per closure, the list, and the script). |
+| `make_closure_slides.py` | Figures, score tables and quoted numbers for the closure slides (`docs/closure_slides/closures.tex`). `python make_closure_slides.py run` reruns the closures on the public problems and the linear tier; without arguments it builds from saved output. |
 
 Both evaluators need `python hotspot.py poisson` and `python hotspot.py none` first;
 `evaluate_plus.py` also needs the two `oracle.py` runs.
