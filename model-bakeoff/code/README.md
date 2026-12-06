@@ -38,6 +38,7 @@ Closure development, added on 2026-11-28:
 | `entries/` | Closures built on top of `ChainClosure` by eight parallel studies, with their training scripts, weights and logs. `m*` are derived, `p*` are learned or tuned. |
 | `entries/consolidated_2026-11-28/` | One independent re-scoring of the recommended closures on the held-out and public cases (JSON per closure, the list, and the script). |
 | `make_closure_slides.py` | Figures, score tables and quoted numbers for the closure slides (`docs/closure_slides/closures.tex`). `python make_closure_slides.py run` reruns the closures on the public problems and the linear tier; without arguments it builds from saved output. |
+| `make_f_movie.py` | Movie of the kinetic `f(v)` at three positions on a public hot-spot problem, next to the `f` implied by each closure's `n, u, T, q`. `python make_f_movie.py run [field] [Name ...]` saves `f` every `t = 1` and runs the named closures; without `run` it builds `../figs/f_movie_<field>.gif` from the saved output. |
 
 Both evaluators need `python hotspot.py poisson` and `python hotspot.py none` first;
 `evaluate_plus.py` also needs the two `oracle.py` runs.
