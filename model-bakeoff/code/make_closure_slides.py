@@ -16,8 +16,11 @@ The build step reads
   - entries/consolidated_2026-11-28/*.json   (scores on the held-out and public cases),
   - ../data/closure_slides.pkl               (profiles, linear tier, rerun scores),
   - ../data/oracle_<field>_256_256_0.05.pkl  (solver floor),
+  - ../data/hotspot_poisson_256_256_0.05.pkl (f at t = 100, from `python hotspot.py poisson`),
   - entries/p4_inloop_params.json            (tuned knobs),
-and writes closure_kernel.pdf, closure_profiles.pdf, closure_scores.tex,
+  - ../data/evalplus_ChainClosure.pkl        (sprint baselines on the public problems; from
+                                              `python evaluate_plus.py my_closures.py:ChainClosure`),
+and writes closure_kernel.pdf, closure_profiles.pdf, closure_f.pdf, closure_scores.tex,
 closure_linear.tex and closure_numbers.tex to ../figs/.
 """
 import sys, os, json, pickle, time
@@ -149,6 +152,22 @@ def build():
     fig.legend(*axs[1].get_legend_handles_labels(), fontsize=8.5, loc="lower center", ncol=3, columnspacing=2.0)
     fig.tight_layout(rect=(0, 0.13, 1, 1)); fig.savefig(F + "closure_profiles.pdf"); plt.close(fig)
 
+    # ---- 2b. what f looks like: the kinetic truth at t = 100, core and front ----
+    hs = pickle.load(open("../data/hotspot_poisson_256_256_0.05.pkl", "rb"))
+    xs, v, fe = hs["x"], hs["v"], hs["f_end"]; dv = v[1] - v[0]
+    fig, axs = plt.subplots(1, 2, figsize=(5.6, 3.2), sharey=True)
+    for ax, x0, where in zip(axs, (200.0, 70.0), ("core", "foot of the front")):
+        i = int(np.argmin(abs(xs - x0))); fi = fe[i]
+        n = fi.sum()*dv; u = (v*fi).sum()*dv/n; T = ((v - u)**2*fi).sum()*dv/n
+        q = 0.5*((v - u)**3*fi).sum()*dv
+        ax.semilogy(v, np.maximum(fi, 1e-30), color="#1a1a19", lw=2.2, label=r"$f$ (VLB)")
+        ax.semilogy(v, n/np.sqrt(2*np.pi*T)*np.exp(-(v - u)**2/(2*T)), color="#2a78d6", ls="--", lw=1.4,
+                    label="Maxwellian, same $n,u,T$")
+        ax.set_title(f"{where}, $x={xs[i]:.0f}$\n" + fr"$T={T:.2f}$, $q={q:+.3f}$", fontsize=9)
+        ax.set_xlabel(r"$v/v_{t0}$"); ax.set_xlim(-6, 6); ax.set_ylim(1e-11, 3)
+    axs[0].set_ylabel(r"$f(x,v)$ at $t=100$"); fig.legend(*axs[0].get_legend_handles_labels(), fontsize=8.5, loc="lower center", ncol=2)
+    fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(F + "closure_f.pdf"); plt.close(fig)
+
     # ---- 3. score table from the consolidated JSON files ----
     def mean(n, tags, key):
         v = [cons[n][t].get(key) for t in tags]
@@ -200,7 +219,25 @@ def build():
          "phaseMixSlope": f"{c:.2f}", "kappaCheck": f"{check:.1e}",
          "FourierOverChain": f"{ratio('Fourier', 'ChainClosure', HIDDEN):.1f}",
          "ChainOverBest": f"{mean('ChainClosure', HIDDEN, 'post_mean')/best[tuple(HIDDEN), 'post_mean']:.1f}"}
-    open(F + "closure_numbers.tex", "w").write("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in M.items()))
+    wz = lambda f: float(np.load("entries/" + f)["loss"])
+    M["pinnLoss"], M["pinnLossG"] = f"{wz('p1_pinn_weights.npz'):.3f}", f"{wz('p1_pinn_weights_g.npz'):.2f}"
+    out = "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in M.items())
+    # one score line per closure, shown in the footer of its slide
+    SL = {n: f"Held-out cases: a priori $q$ {num(mean(n, HIDDEN, 'apriori_mean'))}, a posteriori $T$ {num(mean(n, HIDDEN, 'post_mean'))}"
+          for n, _, _ in ROWS}
+    ev = pickle.load(open("../data/evalplus_ChainClosure.pkl", "rb"))["tier2"]      # baselines on the public problems
+    for key, name in [("FluxLimited", "Flux-limited (f=0.1)"), ("FixedKernel", "Linear kernel (fixed lambda)"), ("Grad4", "Grad (4-moment)")]:
+        r = {f: next(x for x in ev[f] if x["name"] == name) for f in ("poisson", "none")}
+        if all(x["status"] == "ok" for x in r.values()):
+            SL[key] = (f"Public problems (Poisson, field-free): a priori $q$ {num(r['poisson']['apriori_mean'])}, {num(r['none']['apriori_mean'])};"
+                       f" a posteriori $T$ {num(r['poisson']['post_mean'])}, {num(r['none']['post_mean'])}")
+        else:
+            tf = {f: x["status"].split("t=")[1].split()[0] if "t=" in x["status"] else "ok" for f, x in r.items()}
+            SL[key] = f"Public problems: the run fails at $t={tf['poisson']}$ (Poisson) and $t={tf['none']}$ (field-free)"
+            M["gradFailP"], M["gradFailN"] = tf["poisson"], tf["none"]
+            out += f"\\newcommand{{\\gradFailP}}{{{tf['poisson']}}}\n\\newcommand{{\\gradFailN}}{{{tf['none']}}}\n"
+    out += "".join(f"\\expandafter\\def\\csname sl{k}\\endcsname{{{v}}}\n" for k, v in SL.items())
+    open(F + "closure_numbers.tex", "w").write(out)
 
     # ---- rerun against the consolidated record ----
     print("a posteriori mean on the public problems: consolidated JSON vs this rerun")

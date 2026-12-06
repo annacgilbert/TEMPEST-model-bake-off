@@ -15,7 +15,10 @@
 \usetikzlibrary{positioning}
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{itemize items}[triangle]
-\setbeamertemplate{footline}{\hfill{\scriptsize\color{gray}TEMPEST closure sprint\quad\insertframenumber}\hspace{1.2em}\vspace{0.6em}}
+\newcommand{\framescore}{}
+\newcommand{\setscore}[1]{\gdef\framescore{\csname sl#1\endcsname.}}
+\newcommand{\clearscore}{\gdef\framescore{}}
+\setbeamertemplate{footline}{\hspace{1.2em}{\scriptsize\color{accent}\framescore}\hfill{\scriptsize\color{gray}TEMPEST closure sprint\quad\insertframenumber}\hspace{1.2em}\vspace{0.6em}}
 \definecolor{accent}{HTML}{2A78D6}
 \definecolor{warm}{HTML}{EB6834}
 \setbeamercolor{frametitle}{fg=black}
@@ -33,7 +36,7 @@
 \newcommand{\kind}[1]{{\footnotesize\color{gray}[#1]}}
 
 \title{Heat-flux closures from the Hermite chain}
-\subtitle{Nine closures for the heat-flux closure sprint: what they are and how they score}
+\subtitle{Every closure we tried for the heat-flux closure sprint: what it is and how it scores}
 \author{Anna Gilbert}
 \institute{TEMPEST NSF Science and Technology Center}
 \date{December 2026}
@@ -66,6 +69,44 @@ only term they do not determine:
 \item Baselines from the sprint deck: Fourier, flux-limited, a linear kernel, Grad's
       4-moment system. None gets $T$ to better than about 20\%.
 \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{What $f$ is}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.44\textwidth}
+$f(x,v,t)$ is the electron distribution function. $f\,dx\,dv$ is the number of electrons
+within $dx$ of $x$ moving with velocity within $dv$ of $v$.
+
+\smallskip
+At each $x$ it is a histogram of velocities. The fluid variables summarize it:
+\begin{itemize}
+\item $n=\int f\,dv$: its area;
+\item $u$: its mean;
+\item $T$: its variance;
+\item $q=\tfrac12\int(v-u)^3f\,dv$: its skewness.
+\end{itemize}
+
+\smallskip
+Collisions push $f$ toward a Maxwellian, a Gaussian in $v$ with the local $n,u,T$. A
+Maxwellian is symmetric, so it carries no heat: $q=0$.
+\end{column}
+\begin{column}{0.54\textwidth}
+\centering
+\includegraphics[width=0.9\textwidth]{closure_f.pdf}
+
+\raggedright\small
+\begin{itemize}
+\item Core: symmetric, so $q\approx0$, but the tails are depleted. The fast electrons have left.
+\item Foot of the front (left of the core): a tail of fast electrons moving outward, $v<0$,
+      far above the Maxwellian. They came from the core, and they are the heat flux.
+\end{itemize}
+\end{column}
+\end{columns}
+
+\smallskip
+\textbf{The closure problem.} The kinetic code knows the whole histogram. A closure is given
+its area, mean and variance, and must supply its skewness.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
@@ -117,9 +158,9 @@ Maxwellian value $\rM=3p^2/n$:
 \item Drop the time derivative, the flow terms and $D$: Fourier's law,
       $q=-\kappa_F\,\dd_x T$, $\kappa_F=nT/2\nu$.
 \item Keep everything and set $D=0$: Grad's 4-moment closure. It loses realizability and
-      fails near $t\approx 9$ on the public hot spot.
+      fails before $t=10$ on the public hot spot.
 \end{itemize}
-\begin{block}{The approach of every closure in this deck but one}
+\begin{block}{The approach of every new closure in this deck but one}
 Carry $q$ as a field. Evolve it with the exact equation above. Model only $D$, the
 fourth-moment excess.
 \end{block}
@@ -149,6 +190,109 @@ one fixed $\lmfp$.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
+\setscore{Fourier}
+\begin{frame}{Baseline 1: Fourier's law}
+In the exact $q$ equation, drop the time derivative, the flow terms and $D$. What is left is a
+balance between the drive and collisional damping, $\tfrac32\,p\,\dd_xT=-3\nu q$:
+\[
+q_F=-\kappa_F\,\dd_xT,\qquad \kappa_F=\frac{nT}{2\nu}\;\propto\;T^{5/2}.
+\]
+\begin{itemize}
+\item \textbf{What it is.} The first-order Chapman--Enskog result. Local and instantaneous:
+      $q$ at $x$ depends only on $T$ and its gradient at $x$, now.
+\item \textbf{Where it holds.} $\lmfp/L_T\ll1$. It is the limit every other closure must recover.
+\item \textbf{Why it fails.} Nothing bounds it. On the true state of the public hot spot its
+      peak flux is about six times the true peak (sprint deck). The electrons that would have
+      to carry that flux do not exist.
+\item \textbf{In the solver.} It drains the core and spreads the front too far.
+\end{itemize}
+\end{frame}
+\clearscore
+
+% ---------------------------------------------------------------------------------------
+\setscore{FluxLimited}
+\begin{frame}{Baseline 2: flux-limited Fourier}
+Cap Fourier's flux at a fraction $f$ of the free-streaming flux $q_{\rm fs}=nT^{3/2}$, with a
+harmonic mean:
+\[
+q=\frac{q_F}{1+|q_F|/(f\,q_{\rm fs})},\qquad f=0.1 .
+\]
+\begin{itemize}
+\item \textbf{Limits.} $q\to q_F$ where $|q_F|\ll f\,q_{\rm fs}$, and $|q|\to f\,q_{\rm fs}$ where
+      Fourier overshoots.
+\item \textbf{What it fixes.} The magnitude. It has the best a priori $q$ of the sprint baselines.
+\item \textbf{What it does not.} It is still local. It cannot put heat ahead of the front,
+      where the fast electrons actually deposit it. And $f$ is tuned, not derived.
+\item \textbf{In the solver.} It traps heat: the core runs too hot and the front too steep.
+      Its temperature error is worse than Fourier's, the sprint's rank flip.
+\end{itemize}
+\end{frame}
+\clearscore
+
+% ---------------------------------------------------------------------------------------
+\setscore{FixedKernel}
+\begin{frame}{Baseline 3: linear kernel with one mean free path}
+Multiply Fourier's flux, mode by mode, by the exact static response of the Hermite chain:
+\[
+\hat q(k)=\frac{\kappa(k\lmfp_{\rm ref})}{\kappa_F}\;\hat q_F(k),\qquad
+\frac{\kappa}{\kappa_F}=\frac{i\sqrt3\,\nu}{k}\,R_3 .
+\]
+$\lmfp_{\rm ref}$ is the mean free path of the mean initial state. This is the idea behind the
+LMV and SNB models: spread the local flux with a kernel.
+\begin{itemize}
+\item \textbf{Where it is exact.} A small, static perturbation of a uniform plasma.
+\item \textbf{Why it fails here.} $\lmfp\propto T^2$ varies by a factor of 100 across the hot
+      spot, so one $\lmfp_{\rm ref}$ is wrong almost everywhere.
+\item \textbf{What else is missing.} Memory and flow: $q$ responds instantly to $T$.
+\item \textbf{In the solver.} Barely better than Fourier.
+\end{itemize}
+\end{frame}
+\clearscore
+
+% ---------------------------------------------------------------------------------------
+\setscore{LocalKernel}
+\begin{frame}{Baseline 4: linear kernel with the local mean free path}
+The same kernel, but each source point spreads its own Fourier flux over its own mean free
+path:
+\[
+\hat q(k)=\int K\big(|k|\,\lmfp(x')\big)\,q_F(x')\,e^{-ikx'}\,dx',\qquad K=\frac{\kappa}{\kappa_F} .
+\]
+\begin{itemize}
+\item \textbf{Limits.} The fixed kernel when $\lmfp$ is uniform; Fourier as $k\lmfp\to0$.
+\item \textbf{Why it was added.} It separates two defects of baseline 3: the wrong $\lmfp$, and
+      the lack of memory. This closure fixes only the first.
+\item \textbf{Result.} About half of Fourier's temperature error. So the local $\lmfp$ matters,
+      and it is not enough.
+\item \textbf{A choice, not a derivation.} Source-point $\lmfp$ is one way to localize a kernel.
+      Study m2 derives what the kinetic equation actually gives.
+\end{itemize}
+\end{frame}
+\clearscore
+
+% ---------------------------------------------------------------------------------------
+\setscore{Grad4}
+\begin{frame}{Baseline 5: Grad's 4-moment system}
+Carry $q$ as a field and evolve it with its exact equation, with the fourth moment set to its
+Maxwellian value, $D=0$:
+\[
+\dd_t q + \dd_x(uq) + 3q\,\dd_x u + \tfrac32\,p\,\dd_x T = -3\nu q .
+\]
+This is the Hermite expansion cut after $c_3$.
+\begin{itemize}
+\item \textbf{What it has.} Memory and the flow terms, exactly.
+\item \textbf{What it lacks.} Any coupling to the modes above. Its static limit is Fourier at
+      every $k$, so nothing damps $q$ when $k\lmfp\gtrsim1$: it overshoots and rings.
+\item \textbf{In the solver.} It loses realizability. $q/(p\,v_t)$ runs past 15 where the truth
+      stays below 0.45 (sprint deck), and the run stops.
+\item \textbf{Why it matters here.} The chain closure is this equation with one term
+      restored.
+\end{itemize}
+\end{frame}
+\clearscore
+
+
+% ---------------------------------------------------------------------------------------
+\setscore{ChainClosure}
 \begin{frame}{The chain closure: slave the chain one rung higher}
 Leave $q$ dynamic. Start the continued fraction at $m=4$ instead of $m=3$:
 $a_4=R_4(k)\,a_3$. In the $q$ equation the unknown term becomes a damping,
@@ -170,8 +314,10 @@ The linearized closure is then
 \item \textbf{Memory.} $q$ relaxes at rate $\nu(3+G)$; it does not respond instantly.
 \end{itemize}
 \end{frame}
+\clearscore
 
 % ---------------------------------------------------------------------------------------
+\setscore{ChainClosure}
 \begin{frame}{The response function $G$}
 \centering
 \includegraphics[width=0.86\textwidth]{closure_kernel.pdf}
@@ -185,8 +331,10 @@ The linearized closure is then
 \item The closure has no free parameter. $G$ is fixed by the collision operator.
 \end{itemize}
 \end{frame}
+\clearscore
 
 % ---------------------------------------------------------------------------------------
+\setscore{ChainClosure}
 \begin{frame}{From one Fourier mode to a non-uniform plasma}
 In a hot spot $\lmfp$ varies by a factor of 100, so ``$k\lmfp$'' has no single value. Write
 the damping as the divergence of a nonlocal flux of $q$, with each source point using its
@@ -211,6 +359,7 @@ with $G_4\equiv G$ and $\chi=T/\nu$. The closure is one extra field and one equa
       right side is $\dd_x(\chi\,\dd_x q)$ where collisions dominate.
 \end{itemize}
 \end{frame}
+\clearscore
 
 % ---------------------------------------------------------------------------------------
 \begin{frame}{Three approximations, eight follow-up studies}
@@ -252,6 +401,7 @@ public or held-out cases.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
+\setscore{ChainBurnett}
 \begin{frame}{Study m4: the second-order source}
 The fourth-moment excess has its own exact equation. With $\sigma=M_5-20\,Tq$, the pure
 mode-5 part of the fifth moment:
@@ -275,8 +425,10 @@ At leading order in $\lmfp/L$:
 \item The added terms are quadratic in the perturbation, so the linear response is unchanged.
 \end{itemize}
 \end{frame}
+\clearscore
 
 % ---------------------------------------------------------------------------------------
+\setscore{DepthSrc}
 \begin{frame}{Study m2: the kernel lives in collisional depth}
 What should replace $k\lmfp$ when $n$ and $T$ vary? Divide the static kinetic equation by
 $\nu(x)$:
@@ -301,10 +453,13 @@ v\,\dd_s f = \dd_v\big[(v-u)f + T\,\dd_v f\big], \qquad s(x)=\int^x\!\nu\,dx' .
 \item For uniform $n,T$ this is the chain closure again.
 \end{itemize}
 \end{frame}
+\clearscore
 
 % ---------------------------------------------------------------------------------------
+\setscore{Chain5}
 \begin{frame}{Study m1: the five-moment chain}
-Evolve $D$ as well as $q$. Both equations are exact; the unknown moves up to $\sigma$:
+Evolve $D$ as well as $q$. Both equations are exact; the unknown moves up to $\sigma$, the
+pure mode-5 part of the fifth moment:
 \begin{align*}
 \dd_t q + \dd_x(uq) + 3q\,\dd_x u + \tfrac32\,p\,\dd_x T + \tfrac12\,\dd_x D &= -3\nu q,\\
 \dd_t D + \dd_x(uD) + 4D\,\dd_x u + 8T\,\dd_x q + 12\,q\,\dd_x T - 8\,qT\,\dd_x\!\ln n + \dd_x\sigma &= -4\nu D,
@@ -314,19 +469,47 @@ Evolve $D$ as well as $q$. Both equations are exact; the unknown moves up to $\s
 \text{static limit: } G_4=\frac{4\kappa^2}{4+G_5}.
 \]
 \begin{itemize}
-\item \texttt{Chain5}: the system above. Mode 4 now has memory, and the second-order source of
-      study m4 is in the $D$ equation exactly.
-\item \texttt{Chain5N}: the m4 argument one rung up. The exact $\sigma$ equation gives the source
-      $\tfrac1\nu\big[T\,\dd_xD + 2D\,\dd_xT - DT\,\dd_x\!\ln n - 8\,q\,\dd_xq/n\big]$ inside $\K_5$.
-      It loses high-$k$ stability where $|q|>0.5\,nT^{3/2}$.
-\item \texttt{Chain5T}: the same without the $q\,\dd_x q$ term. It is stable and scores best of the
-      derived closures.
+\item \textbf{Closure} (\texttt{Chain5}): the two equations above, with $\sigma$ slaved to $D$
+      exactly as the chain closure slaves $D$ to $q$. Two extra fields, $q=D=0$ initially,
+      no fitted parameters.
+\item \textbf{What it gains.} Mode 4 now has memory, and the second-order source of study m4
+      is in the $D$ equation exactly instead of inside a kernel.
+\item \textbf{What is still approximate.} $\sigma$ keeps only the leading source,
+      $\chi\,\dd_xD$. That is the same simplification study m4 found in the chain closure,
+      one rung up.
 \end{itemize}
-{\footnotesize\color{gray} \texttt{Chain5T} is a selective truncation chosen on the training
-cases, not a consistent expansion. It is marked $\dagger$ in the score table.}
 \end{frame}
+\clearscore
 
 % ---------------------------------------------------------------------------------------
+\setscore{Chain5T}
+\begin{frame}{Study m1: the five-moment chain with the $T$-gradient source}
+Apply the argument of study m4 one rung up. The exact equation for $\sigma$, with $\mu$ the
+pure mode-6 part of the sixth moment, is
+\[
+\dd_t\sigma + \dd_x(u\sigma) + 5\sigma\,\dd_xu + 5T\,\dd_xD + 10\,D\,\dd_xT - 5\,DT\,\dd_x\!\ln n
+ - \frac{40\,q\,\dd_xq}{n} + \dd_x\mu = -5\nu\sigma ,
+\]
+so at leading order
+$\sigma=-\dfrac1\nu\Big[T\,\dd_xD + 2D\,\dd_xT - DT\,\dd_x\!\ln n - \dfrac{8\,q\,\dd_xq}{n}\Big]$.
+\begin{itemize}
+\item \texttt{Chain5N}: put that full source inside $\K_5$. It loses high-$k$ stability where
+      $|q|>0.5\,nT^{3/2}$. The $q\,\dd_xq$ term is a product of an evolved field with the
+      derivative of an evolved field.
+\item \textbf{Closure} (\texttt{Chain5T}): the same without that one term,
+\[
+\sigma=-\K_5\Big[\frac1\nu\big(T\,\dd_xD + 2D\,\dd_xT - DT\,\dd_x\!\ln n\big)\Big],
+\]
+      in the two equations of the previous slide. It is stable on every run tried and has
+      the lowest temperature error of the derived closures.
+\end{itemize}
+{\footnotesize\color{gray} A selective truncation chosen on the training cases, not a consistent
+expansion. Marked $\dagger$ in the score table.}
+\end{frame}
+\clearscore
+
+% ---------------------------------------------------------------------------------------
+\setscore{Dyn4}
 \begin{frame}{Study m3: a dynamic tail of any depth}
 The exact chain response depends on frequency,
 $R_m(\omega,k)=-ik\sqrt m\,\big/\big[-i\omega+m\nu+ik\sqrt{m+1}\,R_{m+1}(\omega,k)\big]$.
@@ -348,11 +531,14 @@ With $h_m=\int T^{m/2}\,\mathrm{He}_m\!\big(\tfrac{v-u}{\sqrt T}\big)f\,dv$
 \item $m=3$ and $m=4$ are the $q$ and $D$ equations of the previous slides. $E$ and $H$ drop
       out at every $m$.
 \item \textbf{Closure} (\texttt{Dyn}$J$): evolve $h_3,\dots,h_J$; close
-      $h_{J+1}=-\K_{J+1}\big[\chi\,\dd_x h_J\big]$. $J=3$ is the chain closure.
+      $h_{J+1}=-\K_{J+1}\big[\chi\,\dd_x h_J\big]$. $J=3$ is the chain closure. The entry is
+      $J=4$ (\texttt{Dyn4}): the five-moment chain again, written independently.
 \end{itemize}
 \end{frame}
+\clearscore
 
 % ---------------------------------------------------------------------------------------
+\setscore{Lin6}
 \begin{frame}{Study m3: what breaks at depth, and the linear tail}
 Going deeper is not automatically better. Two failures appeared on the training cases:
 \begin{itemize}
@@ -377,8 +563,10 @@ h_{J+1}=-\K_{J+1}\big[\chi\,\dd_xh_J\big].
 \item In a uniform linear problem \texttt{Lin}$J$ and \texttt{Dyn}$J$ are the same model.
 \end{itemize}
 \end{frame}
+\clearscore
 
 % ---------------------------------------------------------------------------------------
+\setscore{TunedChain}
 \begin{frame}{Study p4: three knobs, tuned with the solver in the loop}
 Keep the chain closure and add three dimensionless coefficients, each multiplying a term
 that is second order in the perturbation:
@@ -403,8 +591,10 @@ numbers. Result (\texttt{TunedChain}):
 {\footnotesize\color{gray} $\beta$ is stable across training subsets (2.8 to 3.5). $g$ and $d$
 rise together ($g$ from 2.5 to 4.4, $d$ from 10 to 20) and are less well determined.}
 \end{frame}
+\clearscore
 
 % ---------------------------------------------------------------------------------------
+\setscore{HybridChainFit}
 \begin{frame}{Study p2: evolve the defect, fit two coefficients}
 Start from the five-moment system (study m1), with the tail flux $\sigma$ and a damping of $q$
 both switched on by the size of the fourth-moment excess itself:
@@ -429,8 +619,10 @@ both switched on by the size of the fourth-moment excess itself:
 truth histories, is not a function of the instantaneous state. It is the memory of mode 4
 plus the quadratic terms of the exact $D$ equation.}
 \end{frame}
+\clearscore
 
 % ---------------------------------------------------------------------------------------
+\setscore{PinnClosure}
 \begin{frame}{Study p1: a local neural closure trained on the equation residual}
 Use no response function at all. Replace $\tfrac12\dd_xD$ by a local model in a form that
 cannot pump $q$:
@@ -455,8 +647,10 @@ cannot pump $q$:
 {\footnotesize\color{gray} The late part of \texttt{train\_d} is excluded: there the kinetic
 truth does not satisfy the exact $q$ equation to the accuracy needed (rough $f$).}
 \end{frame}
+\clearscore
 
 % ---------------------------------------------------------------------------------------
+\setscore{LearnedAB2}
 \begin{frame}{Study p3: a stateless kernel with a learned shape}
 The one family here that carries no field. It solves the chain-closed $q$ equation in closed
 form for a drive switched on at $t=0$, then learns corrections:
@@ -475,12 +669,62 @@ with $G=G(|k|\lmfp(x'))$ and $\nu=\nu(x')$.
 \item $c_A,c_B$: linear in Gaussian bumps in $\log_{10}\kappa$, confined to $\kappa\gtrsim0.3$
       so that $q\to$ Fourier as $\lmfp/L\to0$. 42 coefficients, ridge regression on the
       \emph{a priori} error (\texttt{LearnedAB2}).
-\item \texttt{MLPAB2\_ens}: adds a pointwise odd MLP correction on nonlocal features, mean of
-      three seeds.
+\item It uses $t$ explicitly: the start-up factor assumes a Maxwellian at $t=0$.
 \end{itemize}
 {\footnotesize\color{gray} A first version with bumps at $\kappa=0.03,\,0.1$ fitted a kernel
 that is negative for $0.04<\kappa<0.15$ and failed the linear tier. The hot-spot data do not
 constrain those scales. It is kept in the code for the record.}
+\end{frame}
+\clearscore
+
+% ---------------------------------------------------------------------------------------
+\setscore{MLPAB2_ens}
+\begin{frame}{Study p3: the stateless kernel plus a pointwise network}
+Take the learned kernel of the previous slide as a base, $q_{\rm base}$, and add a pointwise
+correction computed from nonlocal features:
+\[
+q=q_{\rm base}+q_{\rm fs}\;d(h)\;N_{\rm odd}(z),\qquad q_{\rm fs}=nT^{3/2},\qquad
+d(h)=\frac{h^2}{h^2+0.03^2},\quad h=\frac{|q_{tK}|+|q_F|}{q_{\rm fs}} .
+\]
+\begin{itemize}
+\item \textbf{Inputs $z$.} Four candidate fluxes, each over $q_{\rm fs}$ and compressed with
+      $\operatorname{asinh}$: Fourier $q_F$, the static local kernel, the kernel with start-up
+      factor $q_{tK}$, and the drive-rate flux $K_1\dot q_F$. Also $u/\sqrt T$, $\log\nu t$ and
+      $\dd_xu/\nu$.
+\item \textbf{Symmetry.} $N_{\rm odd}(z)=\tfrac12\big[N(z_{\rm odd},z_{\rm even})-N(-z_{\rm odd},z_{\rm even})\big]$,
+      so $q$ flips sign exactly under $x\to-x$.
+\item \textbf{Classical limit.} $d(h)\to0$ as the fluxes vanish, so the correction is second
+      order relative to Fourier.
+\item \textbf{Network and fit} (\texttt{MLPAB2\_ens}). $7\to24\to24\to1$, $\tanh$, 817 weights.
+      Full-batch L-BFGS on the a priori error of the training cases. The entry is the mean of
+      three seeds.
+\item \textbf{Result.} A small gain over the kernel alone, a priori and a posteriori.
+\end{itemize}
+\end{frame}
+\clearscore
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{Variants tried and set aside}
+\scriptsize
+\begin{tabular}{@{}>{\raggedright}p{0.25\textwidth}>{\raggedright}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}@{}}
+\toprule
+Variant & What it changes & What happened\\
+\midrule
+\texttt{Chain5N}, \texttt{Chain6} & full source for $\sigma$; evolve $\sigma$ too & lose high-$k$ stability where $|q|>0.5\,nT^{3/2}$\\\addlinespace[2pt]
+\texttt{Dyn5Full}, \texttt{Dyn6Full} & exact equations for $m\ge5$, quadratic term kept & grid-scale growth, then overflow (loss of hyperbolicity)\\\addlinespace[2pt]
+\texttt{Dyn5}, \texttt{Dyn6} & the same without the quadratic term & fail on some runs; the gradient-coupling terms amplify the high modes\\\addlinespace[2pt]
+\texttt{Lin5}, \texttt{Lin8} & linear tail, $J=5$ and $J=8$ & $J=5$ completes; $J=8$ does not\\\addlinespace[2pt]
+\texttt{DepthSym}, \texttt{DepthFld}, \texttt{TauSrc}, \texttt{DepthSrcNoC}, \texttt{ChainC} & ablations of the depth kernel: metric, carrier speed, source & kept to separate the three effects; \texttt{DepthSrc} is the derived form\\\addlinespace[2pt]
+\texttt{DefectChain} & study p2 with both coefficients zero & the five-moment chain a third time\\\addlinespace[2pt]
+\texttt{QuadChain}, \texttt{TunedChain2} & study p4 with $\beta$ only, and with $\beta,g$ & $\beta$ alone removes about a third of the chain closure's training error; $\beta,g$ about 60\%\\\addlinespace[2pt]
+other knobs of study p4 & rescaled $\lmfp$, other amplitude factors, field-point kernel & one is nearly degenerate with $g$; one drove the optimizer toward a blow-up; all are zero in the entry\\\addlinespace[2pt]
+\texttt{PinnDiffusive} & study p1 with the diffusivity $g$ only & fits the equation residual far worse: training loss \pinnLossG\ against \pinnLoss\\\addlinespace[2pt]
+\texttt{LearnedAB}, \texttt{MLPAB} (version 1) & study p3 with bumps down to $\kappa=0.03$ & kernel negative for $0.04<\kappa<0.15$; fails the linear tier\\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\raggedright All of these are in \texttt{code/entries/}. None is in the score table.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
