@@ -20,13 +20,15 @@ and writes ../data/f_movie_<field>.pkl.  It prints the difference between its tr
 and the saved case file at t = 10, 25, 50, 100.  A closure run that fails stays in the file
 with its failure time, and its curves stop there.
 
-The build writes ../figs/f_movie_<field>.gif (and .mp4 when ffmpeg is installed).
+The build writes ../figs/f_movie_<field>.gif (and .mp4 when ffmpeg is installed), and one PDF
+still every FRAME_STEP in time to ../figs/f_movie_<field>_frames/ for the slides.
 """
 import sys, os, pickle, time, shutil
 import numpy as np
 
 CONS = "entries/consolidated_2026-11-28/"
 DT_FRAME = 1.0
+FRAME_STEP = 2.0        # time between the stills written for the slides (played by the animate package)
 DEFAULT = ["Fourier", "ChainClosure", "Chain5T"]
 XS = [200.0, 150.0, 100.0]
 COL = ["#d95f02", "#1b9e77", "#7570b3", "#e7298a", "#66a61e"]
@@ -154,7 +156,7 @@ def build(field, xs):
             for l, i, nm in lc:
                 r = fl[nm]
                 l.set_ydata(implied_f(v, r["n"][k, i], r["u"][k, i], r["T"][k, i], r["q"][k, i]))
-        ttl.set_text(f"{field} hot spot, $t={t[k]:.0f}$.  Grey: kinetic $f$.  Colours: "
+        ttl.set_text(f"{'Poisson' if field == 'poisson' else 'Field-free'} hot spot, $t={t[k]:.0f}$.  Grey: kinetic $f$.  Colours: "
                      "$f$ implied by each closure's $n,u,T,q$"
                      + "".join(f"   [{n}: {s}]" for n, s in failed.items()))
 
@@ -167,6 +169,12 @@ def build(field, xs):
         print("ffmpeg not found: no .mp4 written")
     for k in (25, 100):
         kk = int(np.argmin(abs(t - k))); draw(kk); fig.savefig(f"{out}_t{k}.png", dpi=90)
+    # stills for the slides: one page per frame, every FRAME_STEP in time (the frames of the movie embedded in the PDF)
+    shutil.rmtree(out + "_frames", ignore_errors=True); os.makedirs(out + "_frames")
+    ks = [k for k in range(len(t)) if abs(t[k]/FRAME_STEP - round(t[k]/FRAME_STEP)) < 1e-9]
+    for j, k in enumerate(ks):
+        draw(k); fig.savefig(f"{out}_frames/f-{j}.pdf")
+    print(f"wrote {len(ks)} stills to {out}_frames/ (t = {t[ks[0]]:.0f} to {t[ks[-1]]:.0f} in steps of {FRAME_STEP:g})")
 
 
 if __name__ == "__main__":

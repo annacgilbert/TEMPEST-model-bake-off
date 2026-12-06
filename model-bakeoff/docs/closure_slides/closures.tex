@@ -7,11 +7,14 @@
 %   python oracle.py poisson; python oracle.py none
 %   python make_closure_slides.py run          (reruns the closures)
 %   python make_closure_slides.py              (writes ../figs/closure_*.pdf, closure_*.tex)
+%   python make_f_movie.py run poisson; python make_f_movie.py run none
+%   python make_f_movie.py poisson; python make_f_movie.py none   (movies and the stills for the slides)
 %   cd ../docs/closure_slides && latexmk -pdf closures.tex
 \documentclass[aspectratio=169,10pt]{beamer}
 \usetheme{default}
 \usefonttheme{professionalfonts}
 \usepackage{amsmath,amssymb,booktabs,array,tikz}
+\usepackage{animate}
 \usetikzlibrary{positioning}
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{itemize items}[triangle]
@@ -861,6 +864,28 @@ Same cases and sources as the previous slide.
 \item Fourier's error is spread over the whole profile. The other closures' errors are
       concentrated at the two fronts.
 \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{Movie: the kinetic $f$ and what each closure implies, Poisson}
+\centering
+\animategraphics[controls,loop,poster=last,height=0.74\textheight]{5}{f_movie_poisson_frames/f-}{0}{50}
+
+\raggedright\scriptsize\color{gray}
+Plays in Adobe Acrobat Reader: click the picture or use the buttons. $t=0$ to $100$ in steps of 2.
+Grey: kinetic $f(v)$ at three positions. Colours: Maxwellian plus the $q$ term, from each
+closure's own $n,u,T,q$. Same movie as a file: \texttt{figs/f\_movie\_poisson.gif}.
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{Movie: the kinetic $f$ and what each closure implies, field-free}
+\centering
+\animategraphics[controls,loop,poster=last,height=0.74\textheight]{5}{f_movie_none_frames/f-}{0}{50}
+
+\raggedright\scriptsize\color{gray}
+Plays in Adobe Acrobat Reader: click the picture or use the buttons. $t=0$ to $100$ in steps of 2.
+Grey: kinetic $f(v)$ at three positions. Colours: Maxwellian plus the $q$ term, from each
+closure's own $n,u,T,q$. Same movie as a file: \texttt{figs/f\_movie\_none.gif}.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
