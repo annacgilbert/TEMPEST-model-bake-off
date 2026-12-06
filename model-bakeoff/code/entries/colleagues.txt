@@ -1,0 +1,3 @@
+# Colleagues' closures scored with ours: path/to/file.py:ClassName | Label on the slides
+# make_closure_slides.py extra  scores every line on the public and held-out cases.
+entries/c1_promislow.py:QuasiSteady | Quasi-steady (Promislow)

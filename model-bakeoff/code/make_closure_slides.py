@@ -3,6 +3,9 @@
 Run from model-bakeoff/code/ :
 
     python make_closure_slides.py run [nproc]   # reruns the closures; writes ../data/closure_slides.pkl
+    python make_closure_slides.py extra [nproc] # scores the sprint baselines that have no consolidated
+                                                # JSON, and any colleagues' entries, on the public and
+                                                # held-out cases; writes ../data/closure_slides_extra.pkl
     python make_closure_slides.py               # figures and tables from saved output -> ../figs/
 
 `run` does, for every closure in entries/consolidated_2026-11-28/list.txt:
@@ -18,10 +21,16 @@ The build step reads
   - ../data/oracle_<field>_256_256_0.05.pkl  (solver floor),
   - ../data/hotspot_poisson_256_256_0.05.pkl (f at t = 100, from `python hotspot.py poisson`),
   - entries/p4_inloop_params.json            (tuned knobs),
-  - ../data/evalplus_ChainClosure.pkl        (sprint baselines on the public problems; from
-                                              `python evaluate_plus.py my_closures.py:ChainClosure`),
-and writes closure_kernel.pdf, closure_profiles.pdf, closure_f.pdf, closure_scores.tex,
+  - ../data/closure_slides_extra.pkl         (flux-limited, fixed-lambda kernel, Grad and colleagues'
+                                              entries on the public and held-out cases; from `extra`),
+and writes closure_kernel.pdf, closure_profiles.pdf (Poisson), closure_profiles_none.pdf
+(field-free), closure_f.pdf, closure_scores.tex, closure_field_post.tex, closure_field_prior.tex,
 closure_linear.tex and closure_numbers.tex to ../figs/.
+
+Colleagues' entries: add one line per entry to entries/colleagues.txt,
+    path/to/file.py:ClassName | Label on the slides
+then run `extra` and the build.  Each gets a row in the two by-field tables.  `extra` scores
+with cases.score_case, the same function that produced the consolidated JSON files.
 """
 import sys, os, json, pickle, time
 import numpy as np
@@ -47,6 +56,15 @@ ROWS = [("Fourier", "Fourier", "baseline"),
         ("PinnClosure", "Local neural closure", "learned"),
         ("LearnedAB2", "Stateless learned kernel", "learned"),
         ("MLPAB2_ens", "Stateless kernel + MLP", "learned")]
+EXTRA_OUT = "../data/closure_slides_extra.pkl"
+COLLEAGUES = "entries/colleagues.txt"
+# sprint baselines with no consolidated JSON: (key, label, spec)
+EXTRA = [("FluxLimited", "Flux-limited Fourier ($f=0.1$)", "closures.py:FluxLimited"),
+         ("FixedKernel", r"Linear kernel, fixed $\lambda$", "closures.py:LinearKernel"),
+         ("Grad4", "Grad 4-moment", "closures.py:Grad4")]
+# the two field settings: (column head, public case, held-out cases)
+FIELDS = [("Poisson", ["public_poisson"], ["hidden_a", "hidden_c"]),
+          ("field-free", ["public_none"], ["hidden_b"])]
 SPEC = {os.path.basename(s).split(":")[1]: s for s in open(CONS + "list.txt").read().split()}
 
 
@@ -85,6 +103,60 @@ def run(nproc):
             pickle.dump(res, open(OUT, "wb"))
 
 
+def colleagues():
+    """[(key, label, spec)] from entries/colleagues.txt; empty when the file is absent."""
+    if not os.path.exists(COLLEAGUES): return []
+    out = []
+    for ln in open(COLLEAGUES):
+        ln = ln.split("#")[0].strip()
+        if not ln: continue
+        spec, _, lab = [a.strip() for a in ln.partition("|")]
+        key = spec.split(":")[-1] if ":" in spec else os.path.basename(spec)[:-3]
+        out.append((key, lab or key, spec))
+    return out
+
+
+def _extra_task(a):
+    key, spec, tag = a
+    import harness as H, cases
+    cls = H.load_entry(spec)
+    with np.errstate(all="ignore"):
+        if tag == "linear":
+            return a, H.linear_tier(cls)
+        r = cases.score_case(cls, tag)
+        if tag in PUBLIC:                   # keep the profiles too, for the figures
+            from moments3 import Grid
+            d = cases.load(tag); P = d["params"]; T0, heat = H.problem(P)
+            g = Grid(P["L"], P["Nx"], P["nu0"], "coulomb", P["field"])
+            snaps, _, _ = H.run_fluid(g, cls(), T0(g.x), H.TIMES, heat)
+            r["T"] = {t: sn["T"] for t, sn in snaps.items()}; r["q"] = {t: sn["q"] for t, sn in snaps.items()}
+        return a, r
+
+
+def extra(nproc):
+    from multiprocessing import Pool
+    import cases
+    ents = EXTRA + colleagues()
+    for tag in PUBLIC + HIDDEN:             # check the case files are for the field we say they are
+        fld = cases.load(tag)["params"]["field"]
+        assert any(tag in pub + hid and fld == ("poisson" if h == "Poisson" else "none") for h, pub, hid in FIELDS), (tag, fld)
+    res = dict(linear={}, scores={k: {} for k, _, _ in ents}, label={k: l for k, l, _ in ents}, spec={k: s for k, _, s in ents},
+               colleagues=[k for k, _, _ in colleagues()], argv=sys.argv, time=time.strftime("%Y-%m-%d %H:%M"))
+    t0 = time.time()
+    with Pool(nproc) as pool:
+        for (key, spec, tag), r in pool.imap_unordered(_extra_task, [(k, s, t) for k, _, s in ents for t in PUBLIC + HIDDEN]
+                                                         + [(k, s, "linear") for k, _, s in colleagues()], chunksize=1):
+            if tag == "linear":
+                res["linear"][key] = r
+                print(f"{time.time()-t0:5.0f}s  {key:16s} linear          "
+                      + " ".join(v if isinstance(v, str) else f"{v:.4f}" for v in r.values()), flush=True)
+                continue
+            res["scores"][key][tag] = r
+            print(f"{time.time()-t0:5.0f}s  {key:16s} {tag:15s} {r['status']}  a priori {num(r['apriori_mean'])}  "
+                  f"a posteriori {num(r['post_mean'])}", flush=True)
+    pickle.dump(res, open(EXTRA_OUT, "wb"))
+
+
 # ---------------------------------------------------------------------------------------
 def num(v, p=3):
     return "--" if v is None else f"{v:.{p}f}"
@@ -104,6 +176,12 @@ def build():
     os.makedirs(F, exist_ok=True)
     cons = {n: json.load(open(f"{CONS}{n}.json"))["res"] for n, _, _ in ROWS}
     res = pickle.load(open(OUT, "rb"))
+    try:
+        ex = pickle.load(open(EXTRA_OUT, "rb"))
+    except FileNotFoundError:
+        raise SystemExit(f"missing {EXTRA_OUT}: run `python make_closure_slides.py extra` first")
+    missing = [k for k, _, _ in colleagues() if k not in ex["scores"]]
+    if missing: raise SystemExit(f"{COLLEAGUES} lists {missing}, not in {EXTRA_OUT}: rerun `extra`")
 
     # ---- 1. the chain response G and the conductivity it implies ----
     kl = np.logspace(-2, 2, 300); G = chain_G(kl)
@@ -123,34 +201,49 @@ def build():
     fig.tight_layout(); fig.savefig(F + "closure_kernel.pdf"); plt.close(fig)
     check = float(np.max(np.abs(3/(3 + G[::12]) - kappa_static(kl[::12]))))
 
-    # ---- 2. profiles on the public Poisson problem ----
+    # ---- 2. profiles on the two public problems ----
     show = [("Fourier", dict(color="#2a78d6", ls="--", lw=1.4)),
             ("ChainClosure", dict(color="#eb6834", ls="-.", lw=1.6)),
             ("Lin6", dict(color="#1baf7a", ls=":", lw=1.9)),
             ("PinnClosure", dict(color="#8a4fd3", ls=(0, (5, 1, 1, 1)), lw=1.5)),
             ("TunedChain", dict(color="#eda100", ls="-", lw=1.3))]
     label = {n: l for n, l, _ in ROWS}
-    d = cases.load("public_poisson"); x = d["x"]; tq, tT = 25, 100
-    fig, axs = plt.subplots(1, 3, figsize=(9.6, 3.8))
-    Tt = d["truth"][tT]["T"]
-    axs[0].plot(x, d["truth"][tq]["q"], color="#1a1a19", lw=2.6, label="VLB truth")
-    axs[1].plot(x, Tt, color="#1a1a19", lw=2.6, label="VLB truth")
-    axs[2].axhline(0, color="#1a1a19", lw=1.0)
-    for n, sty in show:
-        r = res["hot"][n, "public_poisson"]
-        if tq in r["q"]: axs[0].plot(x, r["q"][tq], **sty)
-        if tT in r["T"]:
-            axs[1].plot(x, r["T"][tT], **sty, label=label[n])
-            axs[2].plot(x, r["T"][tT] - Tt, **sty)
-    lim = 1.5*abs(d["truth"][tq]["q"]).max(); axs[0].set_ylim(-lim, lim)
-    elim = 1.25*abs(res["hot"]["ChainClosure", "public_poisson"]["T"][tT] - Tt).max(); axs[2].set_ylim(-elim, elim)
-    axs[0].set_title(fr"Heat flux, $t={tq}$", fontsize=10)
-    axs[1].set_title(fr"Temperature, $t={tT}$", fontsize=10)
-    axs[2].set_title(fr"Temperature error, $t={tT}$", fontsize=10)
-    for ax in axs: ax.set_xlabel(r"$x/\lambda_D$")
-    axs[0].set_ylabel(r"$q$"); axs[1].set_ylabel(r"$T/T_0$"); axs[2].set_ylabel(r"$T-T_{\rm true}$")
-    fig.legend(*axs[1].get_legend_handles_labels(), fontsize=8.5, loc="lower center", ncol=3, columnspacing=2.0)
-    fig.tight_layout(rect=(0, 0.13, 1, 1)); fig.savefig(F + "closure_profiles.pdf"); plt.close(fig)
+    for tag, fname in (("public_poisson", "closure_profiles.pdf"), ("public_none", "closure_profiles_none.pdf")):
+        d = cases.load(tag); x = d["x"]; tq, tT = 25, 100
+        fig, axs = plt.subplots(1, 3, figsize=(9.6, 3.8))
+        Tt = d["truth"][tT]["T"]
+        axs[0].plot(x, d["truth"][tq]["q"], color="#1a1a19", lw=2.6, label="VLB truth")
+        axs[1].plot(x, Tt, color="#1a1a19", lw=2.6, label="VLB truth")
+        axs[2].axhline(0, color="#1a1a19", lw=1.0)
+        for n, sty in show:
+            r = res["hot"][n, tag]
+            if tq in r["q"]: axs[0].plot(x, r["q"][tq], **sty)
+            if tT in r["T"]:
+                axs[1].plot(x, r["T"][tT], **sty, label=label[n])
+                axs[2].plot(x, r["T"][tT] - Tt, **sty)
+        lim = 1.5*abs(d["truth"][tq]["q"]).max(); axs[0].set_ylim(-lim, lim)
+        elim = 1.25*abs(res["hot"]["ChainClosure", tag]["T"][tT] - Tt).max(); axs[2].set_ylim(-elim, elim)
+        axs[0].set_title(fr"Heat flux, $t={tq}$", fontsize=10)
+        axs[1].set_title(fr"Temperature, $t={tT}$", fontsize=10)
+        axs[2].set_title(fr"Temperature error, $t={tT}$", fontsize=10)
+        for ax in axs: ax.set_xlabel(r"$x/\lambda_D$")
+        axs[0].set_ylabel(r"$q$"); axs[1].set_ylabel(r"$T/T_0$"); axs[2].set_ylabel(r"$T-T_{\rm true}$")
+        fig.legend(*axs[1].get_legend_handles_labels(), fontsize=8.5, loc="lower center", ncol=3, columnspacing=2.0)
+        fig.tight_layout(rect=(0, 0.13, 1, 1)); fig.savefig(F + fname); plt.close(fig)
+
+    # ---- 2a. each colleague's closure on the two public problems, T at t = 100 ----
+    for key in ex["colleagues"]:
+        fig, axs = plt.subplots(1, 2, figsize=(5.4, 2.6), sharey=True)
+        for ax, (head, pub, _) in zip(axs, FIELDS):
+            tag = pub[0]; d = cases.load(tag); x = d["x"]
+            ax.plot(x, d["truth"][100]["T"], color="#1a1a19", lw=2.4, label="VLB truth")
+            ax.plot(x, res["hot"]["Fourier", tag]["T"][100], color="#2a78d6", ls="--", lw=1.4, label="Fourier")
+            r = ex["scores"][key][tag]
+            if 100 in r["T"]: ax.plot(x, r["T"][100], color="#eb6834", lw=1.5, label=ex["label"][key])
+            ax.set_title(f"{head}, $t=100$", fontsize=9); ax.set_xlabel(r"$x/\lambda_D$")
+        axs[0].set_ylabel(r"$T/T_0$")
+        fig.legend(*axs[0].get_legend_handles_labels(), fontsize=8, loc="lower center", ncol=3)
+        fig.tight_layout(rect=(0, 0.1, 1, 1)); fig.savefig(F + f"closure_colleague_{key}.pdf"); plt.close(fig)
 
     # ---- 2b. what f looks like: the kinetic truth at t = 100, core and front ----
     hs = pickle.load(open("../data/hotspot_poisson_256_256_0.05.pkl", "rb"))
@@ -199,13 +292,46 @@ def build():
           r"\bottomrule", r"\end{tabular}"]
     open(F + "closure_scores.tex", "w").write("\n".join(L) + "\n")
 
+    # ---- 3b. the same scores split by field: Poisson and field-free ----
+    allrows = [(n, l, cons[n]) for n, l, _ in ROWS[:2]] \
+        + [(k, ex["label"][k], ex["scores"][k]) for k, _, _ in EXTRA] \
+        + [(n, l, cons[n]) for n, l, _ in ROWS[2:]] \
+        + [(k, ex["label"][k], ex["scores"][k]) for k in ex["colleagues"]]
+    base = ["Fourier", "FluxLimited", "FixedKernel", "LocalKernel", "Grad4"]
+    allrows.sort(key=lambda r: base.index(r[0]) if r[0] in base else len(base))
+    G = lambda r, t, key: r[t].get(key, r[t].get(str(key)))
+    def fmean(r, tags, key):
+        """Mean over the cases; for a posteriori, None when any run failed."""
+        v = [r[t][key] for t in tags]
+        return None if any(a is None for a in v) else float(np.mean(v))
+    def tfail(r, tags):
+        ts = [float(r[t]["status"].split("t=")[1].split()[0]) for t in tags if r[t]["status"] != "ok"]
+        return min(ts) if ts else None
+    cols = [(h, kind, tags) for kind in ("Public", "Held-out") for h, pub, hid in FIELDS for tags in [pub if kind == "Public" else hid]]
+    for key, fname in (("post_mean", "closure_field_post.tex"), ("apriori_mean", "closure_field_prior.tex")):
+        bst = [min(v for v in (fmean(r, tags, key) for _, _, r in allrows) if v is not None) for _, _, tags in cols]
+        L = [r"\begin{tabular}{@{}lcccc@{}}", r"\toprule",
+             r" & \multicolumn{2}{c}{Public problems} & \multicolumn{2}{c}{Held-out cases}\\", r"\cmidrule(lr){2-3}\cmidrule(l){4-5}",
+             "Closure & " + " & ".join(h + (f" ({len(tags)})" if kind == "Held-out" else "") for h, kind, tags in cols) + r"\\", r"\midrule"]
+        for i, (n, lab, r) in enumerate(allrows):
+            if n in ("ChainClosure", "TunedChain") or (ex["colleagues"] and n == ex["colleagues"][0]): L.append(r"\addlinespace[2pt]")
+            cells = []
+            for (h, kind, tags), b in zip(cols, bst):
+                v = fmean(r, tags, key); tf = tfail(r, tags)
+                cells.append(f"fails, $t={tf:.1f}$" if key == "post_mean" and tf is not None
+                             else r"\textbf{" + num(v) + "}" if num(v) == num(b) else num(v))
+            L.append(lab + " & " + " & ".join(cells) + r"\\")
+        if key == "post_mean":
+            L += [r"\midrule", f"Solver floor (true $q$) & {num(floor['poisson'], 4)} & {num(floor['none'], 4)} & -- & --\\\\"]
+        L += [r"\bottomrule", r"\end{tabular}"]
+        open(F + fname, "w").write("\n".join(L) + "\n")
+
     # ---- 4. linear tier ----
     kls = [0.03, 0.1, 0.3, 1.0, 3.0]
     L = [r"\begin{tabular}{@{}l" + "c"*len(kls) + "@{}}", r"\toprule",
          r" & \multicolumn{" + str(len(kls)) + r"}{c}{$k\lambda_{\rm mfp}$}\\", r"\cmidrule(l){2-" + str(len(kls) + 1) + "}",
          "Closure & " + " & ".join(f"{k:g}" for k in kls) + r"\\", r"\midrule"]
-    for n, lab, kind in ROWS:
-        r = res["linear"].get(n)
+    for n, lab, r in [(n, lab, res["linear"].get(n)) for n, lab, _ in ROWS] + [(k, ex["label"][k], ex["linear"].get(k)) for k in ex["colleagues"]]:
         if r is None: continue
         L.append(lab + " & " + " & ".join("failed" if isinstance(r[k], str) else num(r[k]) for k in kls) + r"\\")
     L += [r"\bottomrule", r"\end{tabular}"]
@@ -221,21 +347,21 @@ def build():
          "ChainOverBest": f"{mean('ChainClosure', HIDDEN, 'post_mean')/best[tuple(HIDDEN), 'post_mean']:.1f}"}
     wz = lambda f: float(np.load("entries/" + f)["loss"])
     M["pinnLoss"], M["pinnLossG"] = f"{wz('p1_pinn_weights.npz'):.3f}", f"{wz('p1_pinn_weights_g.npz'):.2f}"
+    # one score line per closure, shown in the footer of its slide: both fields, public and held-out
+    def both(r, kind, key):          # "Poisson value / field-free value"
+        return " / ".join("fails" if key == "post_mean" and tfail(r, tags) is not None else num(fmean(r, tags, key))
+                          for _, pub, hid in FIELDS for tags in [pub if kind == "Public" else hid])
+    SL = {n: "Poisson / field-free. " + ". ".join(
+              f"{kind}: $q$ {both(r, kind, 'apriori_mean')}, $T$ {both(r, kind, 'post_mean')}"
+              for kind in ("Public", "Held-out")) for n, _, r in allrows}
+    g4 = ex["scores"]["Grad4"]
+    M["gradFailP"], M["gradFailN"] = f"{tfail(g4, ['public_poisson']):.1f}", f"{tfail(g4, ['public_none']):.1f}"
+    byname = {n: r for n, _, r in allrows}
+    fr = lambda n: fmean(byname[n], ["public_none"], "post_mean")/fmean(byname[n], ["public_poisson"], "post_mean")
+    M["kernelFieldRatioA"], M["kernelFieldRatioB"] = f"{fr('LearnedAB2'):.1f}", f"{fr('MLPAB2_ens'):.1f}"
+    chain = ["ChainClosure", "ChainBurnett", "DepthSrc", "Chain5", "Dyn4", "Lin6", "Chain5T"]
+    M["chainFieldLo"], M["chainFieldHi"] = f"{min(fr(n) for n in chain):.1f}", f"{max(fr(n) for n in chain):.1f}"
     out = "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in M.items())
-    # one score line per closure, shown in the footer of its slide
-    SL = {n: f"Held-out cases: a priori $q$ {num(mean(n, HIDDEN, 'apriori_mean'))}, a posteriori $T$ {num(mean(n, HIDDEN, 'post_mean'))}"
-          for n, _, _ in ROWS}
-    ev = pickle.load(open("../data/evalplus_ChainClosure.pkl", "rb"))["tier2"]      # baselines on the public problems
-    for key, name in [("FluxLimited", "Flux-limited (f=0.1)"), ("FixedKernel", "Linear kernel (fixed lambda)"), ("Grad4", "Grad (4-moment)")]:
-        r = {f: next(x for x in ev[f] if x["name"] == name) for f in ("poisson", "none")}
-        if all(x["status"] == "ok" for x in r.values()):
-            SL[key] = (f"Public problems (Poisson, field-free): a priori $q$ {num(r['poisson']['apriori_mean'])}, {num(r['none']['apriori_mean'])};"
-                       f" a posteriori $T$ {num(r['poisson']['post_mean'])}, {num(r['none']['post_mean'])}")
-        else:
-            tf = {f: x["status"].split("t=")[1].split()[0] if "t=" in x["status"] else "ok" for f, x in r.items()}
-            SL[key] = f"Public problems: the run fails at $t={tf['poisson']}$ (Poisson) and $t={tf['none']}$ (field-free)"
-            M["gradFailP"], M["gradFailN"] = tf["poisson"], tf["none"]
-            out += f"\\newcommand{{\\gradFailP}}{{{tf['poisson']}}}\n\\newcommand{{\\gradFailN}}{{{tf['none']}}}\n"
     out += "".join(f"\\expandafter\\def\\csname sl{k}\\endcsname{{{v}}}\n" for k, v in SL.items())
     open(F + "closure_numbers.tex", "w").write(out)
 
@@ -254,5 +380,7 @@ def build():
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "run":
         run(int(sys.argv[2]) if len(sys.argv) > 2 else 6)
+    elif len(sys.argv) > 1 and sys.argv[1] == "extra":
+        extra(int(sys.argv[2]) if len(sys.argv) > 2 else 6)
     else:
         build()

@@ -64,6 +64,9 @@ only term they do not determine:
 \end{align*}
 \begin{itemize}
 \item A closure sees $(n,u,T,E)$ and time, plus any fields it chooses to carry. It never sees $f$.
+\item Two settings, same initial hot spot: \textbf{Poisson} ($\dd_x E=1-n$) and
+      \textbf{field-free} ($E=0$, where the hot spot drives flow and weak shocks).
+      Every closure is scored on both.
 \item Mean free path: $\lmfp=\sqrt{T}/\nu\propto T^2/n$. In the public hot spot
       $\lmfp/L_T\approx 6$ in the core and $\ll 1$ in the cold plasma.
 \item Baselines from the sprint deck: Fourier, flux-limited, a linear kernel, Grad's
@@ -704,6 +707,67 @@ d(h)=\frac{h^2}{h^2+0.03^2},\quad h=\frac{|q_{tK}|+|q_F|}{q_{\rm fs}} .
 \clearscore
 
 % ---------------------------------------------------------------------------------------
+\setscore{QuasiSteady}
+\begin{frame}{Colleague entry: Promislow's quasi-steady closure}
+From Keith Promislow's note (November 2026). Take the exact $q$ equation, drop $D$, hold
+$n,u,T$ fixed while $q$ relaxes, solve by Laplace transform and let $t\to\infty$:
+\[
+q=-\frac32\,\frac{nT\,\dd_xT}{\Delta}+\frac32\,\frac{u\,\dd_x(nT\,\dd_xT)}{\Delta^2},
+\qquad \Delta=3\nu+4\langle\dd_xu\rangle ,
+\]
+with $\langle y\rangle=y$ for $y>-\nu/4$ and $\langle y\rangle=-\nu/2$ for $y<-\nu/2$, so
+$\Delta\ge\nu>0$ where the flow converges.
+
+\smallskip
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.5\textwidth}
+\begin{itemize}
+\item \textbf{No parameters, no field carried.} For $u=0$ it is Fourier's law exactly.
+\item \textbf{What it adds.} The flow enters the relaxation rate and advects the flux.
+\item \textbf{Result.} With Poisson, $u$ stays small and it scores as Fourier does.
+      Field-free, where there is flow, it beats Fourier.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{closure_colleague_QuasiSteady.pdf}
+\end{column}
+\end{columns}
+\vfill
+{\scriptsize\color{gray} Implemented here from the note's equation (13)
+(\texttt{entries/c1\_promislow.py}); Keith's own code was not available. The note leaves the
+smooth part of $\langle\cdot\rangle$ open; a cubic matching value and slope is used.}
+\end{frame}
+\clearscore
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{Colleague entry: a recurrent neural operator (Tang, Burnett)}
+From Tage Burnett's slides (Georgia Tech, with Qi Tang; December 2026). Write the exact $q$
+equation as Fourier plus a remainder and learn the remainder:
+\[
+q=-\kappa_F\,\dd_xT-\frac{B}{3\nu},\qquad
+B=\dd_tq+\dd_x(uq)+3q\,\dd_xu+\tfrac12\,\dd_x(r-\rM).
+\]
+\begin{itemize}
+\item \textbf{Memory as a hidden field.} A gated recurrent cell carries $h_t(x)$. Its gates and
+      candidate state are computed by Fourier layers from $h_t$ and an input that encodes
+      $n,u,T,\nu$, elapsed time and domain length.
+\item \textbf{Output.} $B/(3\nu)=q_0\,Q_\theta(h_{t+1})$, with the flux scale $q_0$ set by
+      the initial fields.
+\item \textbf{Comparison in their slides.} A feed-forward Fourier neural operator with no
+      memory. Their figures show the recurrent version following the kinetic $T$ at $t=100$
+      on both the Poisson and the field-free problem, and the linear decay at
+      $k\lmfp=0.1,1,3$; the feed-forward one misses the field-free profile and the decay at
+      $k\lmfp\ge1$.
+\item \textbf{Cost.} Reported in the sprint channel as 40 to 60 times slower, timed on a
+      laptop; what it was compared with was not stated.
+\end{itemize}
+\vfill
+{\footnotesize\color{gray} No scores here: the code and weights have not been shared, and
+their slides give figures, not numbers. It is not in the score tables.}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
 \begin{frame}{Variants tried and set aside}
 \scriptsize
 \begin{tabular}{@{}>{\raggedright}p{0.25\textwidth}>{\raggedright}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}@{}}
@@ -745,6 +809,34 @@ $\dagger$~selective truncation chosen on training cases.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
+\begin{frame}{Temperature error by field: Poisson and field-free}
+\centering\scriptsize\renewcommand{\arraystretch}{0.9}
+\input{../../figs/closure_field_post.tex}
+
+\vspace{0.2em}
+\raggedright\scriptsize
+A posteriori $\|T-T_{\rm true}\|/\|T_{\rm true}-\langle T_{\rm true}\rangle\|$, mean over
+$t=10,25,50,100$, from the closed fluid run. Held-out Poisson is the mean of cases a and c;
+held-out field-free is case b. A failed run is shown with the earliest time at which it failed.
+Bold: best in the column. Source: the consolidated JSON files, and
+\texttt{make\_closure\_slides.py extra} for the flux-limited, fixed-$\lambda$, Grad and
+quasi-steady rows.
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{Heat-flux error by field: Poisson and field-free}
+\centering\scriptsize\renewcommand{\arraystretch}{0.9}
+\input{../../figs/closure_field_prior.tex}
+
+\vspace{0.2em}
+\raggedright\scriptsize
+A priori $\|q-q_{\rm true}\|/\|q_{\rm true}\|$, mean over $t=10,25,50,100$, with the closure
+fed the kinetic truth. For closures that carry a field (Grad included), the field is integrated
+along the truth history, so Grad has an a priori score although its own run fails.
+Same cases and sources as the previous slide.
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
 \begin{frame}{The public Poisson hot spot}
 \centering
 \includegraphics[width=\textwidth]{closure_profiles.pdf}
@@ -754,6 +846,20 @@ $\dagger$~selective truncation chosen on training cases.
 \item All panels are from the closed fluid run, so errors in $q$ have fed back on $T$. Fourier's error is off the scale of the right panel.
 \item Fourier drains the core. The chain closure holds the core but its fronts lag; the
       follow-up closures remove most of that error.
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{The public field-free hot spot}
+\centering
+\includegraphics[width=\textwidth]{closure_profiles_none.pdf}
+
+\raggedright
+\begin{itemize}
+\item Same initial hot spot and heating, with $E=0$. The gas expands, the core cools, and
+      steep fronts run out into the cold gas.
+\item Fourier's error is spread over the whole profile. The other closures' errors are
+      concentrated at the two fronts.
 \end{itemize}
 \end{frame}
 
@@ -800,6 +906,10 @@ against exact Hermite linear theory.
 \item \textbf{A priori and a posteriori still disagree.} The neural closure has by far the
       best a priori $q$ and is not the best in $T$. The stateless kernels beat the plain chain
       closure but trail every corrected closure that evolves $q$.
+\item \textbf{The field changes little, except for the stateless kernels.} For the chain
+      closure and its derived follow-ups, field-free error is \chainFieldLo--\chainFieldHi$\times$
+      the Poisson error on the public problems. For the two stateless kernels it is
+      \kernelFieldRatioA$\times$ and \kernelFieldRatioB$\times$.
 \item \textbf{All of this is closure error.} The solver's own error with the true $q$ is
       \floorPoisson\ (Poisson) and \floorNone\ (field-free), far below every score.
 \end{itemize}
