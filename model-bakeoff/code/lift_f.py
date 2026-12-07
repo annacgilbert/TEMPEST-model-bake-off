@@ -22,17 +22,23 @@ Gate: lifting the TRUE history must return the true f.  What it returns instead 
 of every number above (splitting, the half-step field, and the discrete collision operator,
 whose equilibrium temperature differs from the prescribed T_c at O(dv^2/T)).
 
-    python lift_f.py run [tags or groups ...] [--closures Name ...] [--nproc N]
+    python lift_f.py run [tags or groups ...] [--closures Name ... | all] [--nproc N] [--fresh]
     python lift_f.py [tags or groups ...]        # table and figures from the saved runs
 
-Defaults: the public and hidden cases of cases.py; closures Fourier ChainClosure Chain5T
-(names from entries/consolidated_2026-11-28/list.txt).  `run` reruns the kinetic truth of
-each case (the case files do not hold f), prints its difference from the case file, runs
-each closure in the 3-moment solver with output at every kinetic step (dt = 0.05), and
-lifts each history with LiftVLB, a subclass of vlb.VLB that changes nothing in vlb.py.  It
-writes ../data/lift_f_<tag>.pkl.  A closure run that fails is lifted up to its last finite
-output and stays in the file with its failure time.  The report writes
-../figs/lift_f_<tag>.png and ../figs/lift_f_summary.png.
+Defaults: the public and hidden cases of cases.py; closures Fourier ChainClosure Chain5T.
+Names are those of entries/consolidated_2026-11-28/list.txt, the sprint baselines
+FluxLimited, FixedKernel, Grad4, and the classes in entries/colleagues.txt; `all` is all of
+them.  For a case with no saved file (or with --fresh) `run` first reruns the kinetic truth
+(the case files do not hold f), prints its difference from the case file, and lifts the true
+history.  It then runs each named closure in the 3-moment solver with output at every
+kinetic step (dt = 0.05), lifts its history with LiftVLB, a subclass of vlb.VLB that changes
+nothing in vlb.py, and adds it to ../data/lift_f_<tag>.pkl, replacing an earlier run of the
+same closure.  A closure run that fails is lifted up to its last finite output and stays in
+the file with its failure time.  The report prints the table and writes to
+../figs/: lift_f_<tag>.png (profiles, the three default closures), lift_f_summary.png/.pdf
+(defect against true error, every closure that runs every case to the end), and for the
+slides lift_f_profiles.pdf, lift_f_table.tex and lift_f_numbers.tex.  Labels and row order
+come from make_closure_slides.py.
 """
 import sys, os, pickle, time
 import numpy as np
@@ -44,7 +50,6 @@ DEFAULT_TAGS = ["public", "hidden"]
 KEYS = ("n", "u", "T", "q")
 T_SERIES = 1.0          # spacing of the saved moment series
 COL = {"Fourier": "#d95f02", "ChainClosure": "#1b9e77", "Chain5T": "#7570b3"}
-OTHER = ["#e7298a", "#66a61e", "#a6761d", "#666666"]
 
 
 class LiftVLB(VLB):
@@ -103,25 +108,28 @@ def advance(sim, nsteps, dt, times):
     return hist, fs
 
 
-def run_case(job):
-    tag, names = job
+# closures with no line in the consolidated list: sprint baselines (as in make_closure_slides.py)
+EXTRA = {"FluxLimited": "closures.py:FluxLimited", "FixedKernel": "closures.py:LinearKernel", "Grad4": "closures.py:Grad4"}
+
+
+def specs():
+    """{name: 'file.py:Class'} for the consolidated list, the sprint baselines and entries/colleagues.txt."""
+    sp = {os.path.basename(s).split(":")[1]: s for s in open(CONS + "list.txt").read().split()}
+    sp.update(EXTRA)
+    if os.path.exists("entries/colleagues.txt"):
+        for ln in open("entries/colleagues.txt"):
+            ln = ln.split("#")[0].split("|")[0].strip()
+            if ln: sp[ln.split(":")[-1]] = ln
+    return sp
+
+
+def _setup(tag):
     import harness as H, cases
-    from moments3 import Grid, a_priori
-    spec = {os.path.basename(s).split(":")[1]: s for s in open(CONS + "list.txt").read().split()}
     P = cases.params(tag); T0, heat = H.problem(P)
     Nx, Nv, dt = cases.NX, cases.NV, cases.DT
     nst = int(round(H.TIMES[-1]/dt)); every = int(round(T_SERIES/dt))
     kin = dict(nu0=P["nu0"], nu_model="coulomb", field=P["field"], heating=heat)
     sub = lambda h: {k: h[k][::every].copy() for k in KEYS}
-    log = [f"== {tag}  {P}"]
-
-    t0 = time.time()
-    s = VLB(P["L"], Nx, Nv, P["vmax"], **kin); s.set_maxwellian(1.0, 0.0, T0(s.x))
-    htrue, ftrue = advance(s, nst, dt, H.TIMES)
-    ref = cases.load(tag)["truth"]
-    dref = max(abs(htrue["T"][int(round(tt/dt))] - ref[tt]["T"]).max() for tt in H.TIMES)
-    log.append(f"  truth: {time.time()-t0:.0f}s  max|T - T(case file)| = {dref:.1e}")
-
     def lift(hist, n_ok):
         t0 = time.time()
         L = LiftVLB(hist, dt, P["L"], Nx, Nv, P["vmax"], **kin); L.set_maxwellian(1.0, 0.0, T0(L.x))
@@ -129,32 +137,48 @@ def run_case(job):
         full = {k: np.full((nst + 1, Nx), np.nan) for k in KEYS}
         for k in KEYS: full[k][:n_ok + 1] = h[k]
         return dict(series=sub(full), f=fs, wall=time.time() - t0, min_f=float(L.f.min()/L.f.max()))
+    return H, cases, P, T0, heat, Nx, Nv, dt, nst, every, kin, sub, lift
 
+
+def truth_case(tag):
+    """Kinetic truth with f kept, and the gate (lift of the true history).  Starts the case file."""
+    H, cases, P, T0, heat, Nx, Nv, dt, nst, every, kin, sub, lift = _setup(tag)
+    t0 = time.time()
+    s = VLB(P["L"], Nx, Nv, P["vmax"], **kin); s.set_maxwellian(1.0, 0.0, T0(s.x))
+    htrue, ftrue = advance(s, nst, dt, H.TIMES)
+    ref = cases.load(tag)["truth"]
+    dref = max(abs(htrue["T"][int(round(tt/dt))] - ref[tt]["T"]).max() for tt in H.TIMES)
+    wall = time.time() - t0
     gate = lift(htrue, nst)
-    log.append(f"  gate (lift of the true history): {gate['wall']:.0f}s")
-
-    g = Grid(P["L"], Nx, P["nu0"], "coulomb", P["field"]); tgrid = dt*np.arange(nst + 1); runs = {}
-    for name in names:
-        cls = H.load_entry(spec[name])
-        snaps, status, wall = H.run_fluid(g, cls(), T0(g.x), list(tgrid[1:]), heat)
-        h = {k: np.full((nst + 1, Nx), np.nan) for k in KEYS}
-        h["n"][0], h["u"][0], h["T"][0] = 1.0, 0.0, T0(g.x)
-        with np.errstate(all="ignore"):
-            h["q"][0] = a_priori(cls(), g, dict(n=h["n"][0], u=h["u"][0], T=h["T"][0], t=0.0))
-        n_ok = 0
-        for i, tt in enumerate(tgrid[1:], 1):
-            if tt not in snaps: break
-            for k in KEYS: h[k][i] = snaps[tt][k]
-            n_ok = i
-        post = {tt: H.post_score(h["T"][int(round(tt/dt))], ref[tt]["T"]) for tt in H.TIMES if tt <= n_ok*dt + 1e-9}
-        runs[name] = dict(status=status, wall=wall, post=post, fluid=sub(h), lift=lift(h, n_ok) if n_ok > 0 else None)
-        log.append(f"  {name:14s} {status}  fluid {wall:.0f}s  a posteriori T: "
-                   + " ".join(f"{v:.4f}" for v in post.values()))
     out = dict(tag=tag, params=dict(P, Nx=Nx, Nv=Nv, dt=dt), x=s.x, v=s.v, times=list(H.TIMES),
                t_series=T_SERIES*np.arange(nst//every + 1),
-               truth=dict(series=sub(htrue), f=ftrue, dref=float(dref)), gate=gate, runs=runs)
+               truth=dict(series=sub(htrue), f=ftrue, dref=float(dref)), gate=gate, runs={})
     pickle.dump(out, open(path(tag), "wb"))
-    return "\n".join(log)
+    return f"{tag:15s} truth {wall:.0f}s  max|T - T(case file)| = {dref:.1e}  gate {gate['wall']:.0f}s"
+
+
+def closure_case(job):
+    """One closure on one case: fluid run with output at every kinetic step, then the lift."""
+    tag, name = job
+    H, cases, P, T0, heat, Nx, Nv, dt, nst, every, kin, sub, lift = _setup(tag)
+    from moments3 import Grid, a_priori
+    cls = H.load_entry(specs()[name]); ref = cases.load(tag)["truth"]
+    g = Grid(P["L"], Nx, P["nu0"], "coulomb", P["field"]); tgrid = dt*np.arange(nst + 1)
+    snaps, status, wall = H.run_fluid(g, cls(), T0(g.x), list(tgrid[1:]), heat)
+    h = {k: np.full((nst + 1, Nx), np.nan) for k in KEYS}
+    h["n"][0], h["u"][0], h["T"][0] = 1.0, 0.0, T0(g.x)
+    with np.errstate(all="ignore"):
+        h["q"][0] = a_priori(cls(), g, dict(n=h["n"][0], u=h["u"][0], T=h["T"][0], t=0.0))
+    n_ok = 0
+    for i, tt in enumerate(tgrid[1:], 1):
+        if tt not in snaps: break
+        for k in KEYS: h[k][i] = snaps[tt][k]
+        n_ok = i
+    post = {tt: H.post_score(h["T"][int(round(tt/dt))], ref[tt]["T"]) for tt in H.TIMES if tt <= n_ok*dt + 1e-9}
+    with np.errstate(all="ignore"):
+        run = dict(status=status, wall=wall, post=post, fluid=sub(h), lift=lift(h, n_ok) if n_ok > 0 else None)
+    return tag, name, run, (f"{tag:15s} {name:14s} {status}  fluid {wall:.0f}s  a posteriori T: "
+                            + " ".join(f"{v:.4f}" for v in post.values()))
 
 
 # ---------------- report ----------------
@@ -197,67 +221,153 @@ def spearman(a, b):
     return float(np.corrcoef(ra, rb)[0, 1])
 
 
+def labels():
+    """Slide labels and row order, from make_closure_slides.py (baselines first, colleagues last)."""
+    import make_closure_slides as M
+    lab = {k: l for k, l, _ in M.ROWS}; lab.update({k: l for k, l, _ in M.EXTRA}); lab.update({k: l for k, l, _ in M.colleagues()})
+    base = ["Fourier", "FluxLimited", "FixedKernel", "LocalKernel", "Grad4"]
+    order = base + [k for k, _, _ in M.ROWS if k not in base] + [k for k, _, _ in M.colleagues()]
+    return lab, order
+
+
+def colours(names):
+    import matplotlib.pyplot as plt
+    col = dict(COL); rest = [n for n in names if n not in col]; cm = plt.get_cmap("tab20")
+    for j, n in enumerate(rest): col[n] = cm((j + 2) % 20)
+    return col
+
+
 def report(tags):
     import matplotlib; matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     os.makedirs("../figs", exist_ok=True)
+    lab, order = labels()
     cols = ["err_T", "def_T", "lift_T", "err_q", "def_q", "lift_q", "tv_maxw", "tv_grad", "tv_lift", "min_grad", "min_lift"]
-    head = f"{'case':15s} {'closure':13s} {'when':>5s} " + " ".join(f"{c:>8s}" for c in cols)
+    head = f"{'case':15s} {'closure':14s} {'when':>5s} " + " ".join(f"{c:>8s}" for c in cols)
     print("err = closure against truth; def = lifted against closure (no truth used); lift = lifted against truth;")
     print("tv = total variation distance of f from the true f, mean over x; min = min f / max f_true.\n")
     print(head)
-    pts = []
+    pts, gate, fails, data = [], [], {}, {}
     for tag in tags:
         try:
             d = pickle.load(open(path(tag), "rb"))
         except FileNotFoundError:
             print(f"{tag}: missing {path(tag)}; run `python lift_f.py run {tag}`"); continue
+        data[tag] = d
         fld = "Poisson" if d["params"]["field"] == "poisson" else "field-free"
-        for name in [None] + list(d["runs"]):
+        present = [n for n in order if n in d["runs"]] + [n for n in d["runs"] if n not in order]
+        for name in [None] + present:
             label = "(true history)" if name is None else name
             M = {t: metrics(d, name, t) for t in d["times"]}
             if name is not None and d["runs"][name]["status"] != "ok":
-                print(f"{tag:15s} {label:13s} {d['runs'][name]['status']}")
+                print(f"{tag:15s} {label:14s} {d['runs'][name]['status']}")
+                fails.setdefault(name, {})[tag] = float(d["runs"][name]["status"].split("t=")[1].split()[0])
             ok = [t for t in d["times"] if M[t] is not None]
             if not ok: continue
             rows = [("mean", {c: float(np.mean([M[t][c] for t in ok])) for c in cols})] if len(ok) == len(d["times"]) else []
             rows += [(f"t={t}", M[t]) for t in ok if t == d["times"][-1]]
             for when, m in rows:
-                print(f"{tag:15s} {label:13s} {when:>5s} " + " ".join(f"{m[c]:8.4f}" for c in cols))
-            if name is not None:
+                print(f"{tag:15s} {label:14s} {when:>5s} " + " ".join(f"{m[c]:8.4f}" for c in cols))
+            if name is None:
+                gate += [dict(tag=tag, t=t, **M[t]) for t in ok]
+            elif name not in fails:
                 pts += [dict(tag=tag, fld=fld, name=name, t=t, **M[t]) for t in ok]
         figure_case(plt, d, tag, fld)
+    pts = [p for p in pts if p["name"] not in fails]        # a closure that fails on any case is reported, not pooled
     if not pts:
         return
-    names = list(dict.fromkeys(p["name"] for p in pts)); col = dict(COL)
-    for j, n in enumerate(n for n in names if n not in col): col[n] = OTHER[j % len(OTHER)]
-    fig, ax = plt.subplots(1, 2, figsize=(10, 4.4))
-    for a, (ex, dy, ttl) in zip(ax, [("err_T", "def_T", "Temperature"), ("err_q", "def_q", "Heat flux")]):
+    names = [n for n in order if any(p["name"] == n for p in pts)]; col = colours(names)
+    fig, ax = plt.subplots(1, 2, figsize=(10.5, 4.6)); stats = {}
+    for a, (ex, dy, ttl, key) in zip(ax, [("err_T", "def_T", "Temperature", "T"), ("err_q", "def_q", "Heat flux", "q")]):
         for p in pts:
-            a.loglog(p[ex], p[dy], "o" if p["fld"] == "Poisson" else "s", color=col[p["name"]], ms=5,
+            a.loglog(p[ex], p[dy], "o" if p["fld"] == "Poisson" else "s", color=col[p["name"]], ms=4,
                      mfc=col[p["name"]] if p["t"] == 100 else "none")
         lo = min(min(p[ex], p[dy]) for p in pts)/1.5; hi = max(max(p[ex], p[dy]) for p in pts)*1.5
         a.plot([lo, hi], [lo, hi], "k:", lw=0.8)
-        rho = spearman([p[ex] for p in pts], [p[dy] for p in pts])
-        a.set_xlabel("true error (closure against kinetic truth)"); a.set_ylabel("defect (lifted against closure)")
+        rho = spearman([p[ex] for p in pts], [p[dy] for p in pts]); rat = np.array([p[dy]/p[ex] for p in pts])
+        # one point per closure: its mean over cases and times
+        mx = [np.mean([p[ex] for p in pts if p["name"] == n]) for n in names]
+        my = [np.mean([p[dy] for p in pts if p["name"] == n]) for n in names]
+        within = [spearman([p[ex] for p in pts if p["name"] == n], [p[dy] for p in pts if p["name"] == n]) for n in names]
+        stats[key] = dict(rho=rho, rho_closure=spearman(mx, my), med=float(np.median(rat)), lo=float(rat.min()), hi=float(rat.max()),
+                          over=float(np.mean(rat > 1)), within_lo=min(within), within_hi=max(within), within_med=float(np.median(within)))
+        a.set_xlabel("true error (closure against kinetic truth)"); a.set_ylabel("defect (lifted against closure, no truth used)")
         a.set_title(f"{ttl}: rank correlation {rho:.2f} over {len(pts)} points", fontsize=10)
-        print(f"\n{ttl}: Spearman rank correlation of defect with true error = {rho:.3f} ({len(pts)} points: closure x case x time)")
-        for n in names:
-            sel = [p for p in pts if p["name"] == n]
-            rat = [p[dy]/p[ex] for p in sel]
-            rw = spearman([p[ex] for p in sel], [p[dy] for p in sel]) if len(sel) > 2 else float("nan")
-            print(f"  {n:14s} defect/error: median {np.median(rat):.2f}, range {min(rat):.2f} to {max(rat):.2f};"
+        print(f"\n{ttl}: Spearman rank correlation of defect with true error = {rho:.3f} ({len(pts)} points: closure x case x time);"
+              f" {stats[key]['rho_closure']:.3f} between the {len(names)} closures' means")
+        print(f"  defect/error over all points: median {np.median(rat):.2f}, range {rat.min():.2f} to {rat.max():.2f}, above 1 in {100*np.mean(rat > 1):.0f}%")
+        for n, rw in zip(names, within):
+            r = [p[dy]/p[ex] for p in pts if p["name"] == n]
+            print(f"  {n:14s} defect/error: median {np.median(r):.2f}, range {min(r):.2f} to {max(r):.2f};"
                   f" rank correlation within this closure {rw:.2f}")
-    for n in names: ax[0].plot([], [], "o", color=col[n], label=n)
-    ax[0].plot([], [], "ko", label="Poisson"); ax[0].plot([], [], "ks", label="field-free")
-    ax[0].plot([], [], "ko", mfc="none", label="open: t < 100"); ax[0].legend(fontsize=7)
-    fig.tight_layout(); fig.savefig("../figs/lift_f_summary.png", dpi=150); plt.close(fig)
-    print("\nwrote ../figs/lift_f_summary.png and ../figs/lift_f_<tag>.png")
+    for n in names: ax[1].plot([], [], "o", color=col[n], label=n)
+    ax[0].plot([], [], "ko", label="Poisson, t = 100"); ax[0].plot([], [], "ks", label="field-free, t = 100")
+    ax[0].plot([], [], "ko", mfc="none", label="open: t = 10, 25, 50"); ax[0].legend(fontsize=7)
+    ax[1].legend(fontsize=5.5, ncol=2, loc="lower right")
+    fig.tight_layout(); fig.savefig("../figs/lift_f_summary.png", dpi=150); fig.savefig("../figs/lift_f_summary.pdf"); plt.close(fig)
+
+    # ---- table and numbers for the slides ----
+    num = lambda v: f"{v:.3f}"
+    tcols = ["err_T", "def_T", "err_q", "def_q", "tv_grad", "tv_lift"]
+    mean = {n: {c: float(np.mean([p[c] for p in pts if p["name"] == n])) for c in tcols} for n in names}
+    allnames = [n for n in order if n in mean or n in fails]
+    L = [r"\begin{tabular}{@{}lcccccc@{}}", r"\toprule",
+         r" & \multicolumn{2}{c}{Temperature} & \multicolumn{2}{c}{Heat flux} & \multicolumn{2}{c}{Distance of $f$ from truth}\\",
+         r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}",
+         r"Closure & true error & defect & true error & defect & Grad form & lifted\\", r"\midrule"]
+    for n in allnames:
+        if n in ("ChainClosure", "TunedChain", "QuasiSteady"): L.append(r"\addlinespace[2pt]")
+        if n in fails:
+            L.append(f"{lab.get(n, n)} & \\multicolumn{{6}}{{c}}{{fluid run fails on every case, first at $t={min(fails[n].values()):.1f}$}}\\\\")
+        else:
+            L.append(f"{lab.get(n, n)} & " + " & ".join(num(mean[n][c]) for c in tcols) + r"\\")
+    gm = {c: float(np.mean([g[c] for g in gate])) for c in ("lift_T", "lift_q", "tv_grad", "tv_lift")}
+    L += [r"\midrule", f"True history (the gate) & 0 & {gm['lift_T']:.4f} & 0 & {gm['lift_q']:.4f} & {num(gm['tv_grad'])} & {gm['tv_lift']:.4f}\\\\",
+          r"\bottomrule", r"\end{tabular}"]
+    open("../figs/lift_f_table.tex", "w").write("\n".join(L) + "\n")
+    better = lambda a, b: int(sum(mean[n][a] < mean[n][b] for n in names))
+    mac = dict(liftN=len(pts), liftNclosures=len(names), liftNcases=len(data), liftNfail=len(fails),
+               liftRhoT=f"{stats['T']['rho']:.2f}", liftRhoQ=f"{stats['q']['rho']:.2f}",
+               liftRhoClosureT=f"{stats['T']['rho_closure']:.2f}", liftRhoClosureQ=f"{stats['q']['rho_closure']:.2f}",
+               liftWithinLoT=f"{stats['T']['within_lo']:.2f}", liftWithinHiT=f"{stats['T']['within_hi']:.2f}", liftWithinMedT=f"{stats['T']['within_med']:.2f}",
+               liftRatioMedT=f"{stats['T']['med']:.2f}", liftRatioLoT=f"{stats['T']['lo']:.2f}", liftRatioHiT=f"{stats['T']['hi']:.2f}",
+               liftRatioMedQ=f"{stats['q']['med']:.2f}", liftRatioLoQ=f"{stats['q']['lo']:.2f}", liftRatioHiQ=f"{stats['q']['hi']:.2f}",
+               liftOverT=f"{100*stats['T']['over']:.0f}", liftOverQ=f"{100*stats['q']['over']:.0f}",
+               liftGateT=f"{max(g['lift_T'] for g in gate):.4f}", liftGateQ=f"{max(g['lift_q'] for g in gate):.4f}",
+               liftGateTV=f"{max(g['tv_lift'] for g in gate):.5f}", liftGradTruthTV=num(gm["tv_grad"]),
+               liftTVbetter=better("tv_lift", "tv_grad"),
+               liftMinGrad=f"{-100*min(p['min_grad'] for p in pts):.1f}", liftMinLift=f"{-100*min(p['min_lift'] for p in pts):.3f}",
+               liftWall=f"{np.mean([d['gate']['wall'] for d in data.values()]):.0f}")
+    open("../figs/lift_f_numbers.tex", "w").write("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in mac.items()))
+    print("\n" + "  ".join(f"{k}={v}" for k, v in mac.items()))
+    if "public_poisson" in data:
+        figure_slide(plt, data["public_poisson"], lab)
+    print("\nwrote ../figs/lift_f_summary.{png,pdf}, lift_f_<tag>.png, lift_f_profiles.pdf, lift_f_table.tex, lift_f_numbers.tex")
+
+
+def figure_slide(plt, d, lab, t=100):
+    """Public Poisson problem at one time, for the slides: true error, defect, and f at the front."""
+    x, v = d["x"], d["v"]; names = [n for n in DEFAULT if n in d["runs"]]; i = int(round(t/T_SERIES))
+    tr = {k: d["truth"]["series"][k][i] for k in KEYS}; ft = d["truth"]["f"][t].astype(float); ix = int(np.argmax(abs(tr["q"])))
+    fig, ax = plt.subplots(1, 3, figsize=(12.5, 3.7))
+    ax[2].semilogy(v, np.maximum(ft[ix], 1e-12), "k", lw=2, label="kinetic truth")
+    for n in names:
+        r = d["runs"][n]; c = {k: r["fluid"][k][i] for k in KEYS}; lf = r["lift"]["series"]["T"][i]
+        ax[0].semilogy(x, abs(c["T"] - tr["T"]) + 1e-12, color=COL[n], label=lab.get(n, n))
+        ax[1].semilogy(x, abs(lf - c["T"]) + 1e-12, color=COL[n], label=lab.get(n, n))
+    n = names[0]; c = {k: d["runs"][n]["fluid"][k][i] for k in KEYS}; fg = grad_f(v, c["n"], c["u"], c["T"], c["q"])[ix]
+    ax[2].semilogy(v, np.where(fg > 0, fg, np.nan), "--", color=COL[n], lw=1.2, label=f"{lab.get(n, n)}: Grad form (gaps: negative)")
+    ax[2].semilogy(v, np.maximum(d["runs"][n]["lift"]["f"][t][ix], 1e-12), color=COL[n], lw=1.2, label=f"{lab.get(n, n)}: lifted")
+    ax[1].semilogy(x, abs(d["gate"]["series"]["T"][i] - tr["T"]) + 1e-12, "k:", lw=1, label="floor: lift of the true history")
+    ax[0].set_title(r"true error $|T_c - T_{\rm true}|$", fontsize=10); ax[1].set_title(r"defect $|\tilde T - T_c|$, no truth used", fontsize=10)
+    ax[2].set_title(f"$f(v)$ at $x = {x[ix]:.0f}$, where $|q|$ is largest", fontsize=10)
+    for a in ax[:2]: a.set_ylim(1e-6, 1); a.set_xlabel("$x$"); a.legend(fontsize=7, loc="lower center")
+    ax[2].set_ylim(1e-7, 2); ax[2].set_xlabel("$v$"); ax[2].legend(fontsize=7, loc="lower center")
+    fig.tight_layout(); fig.savefig("../figs/lift_f_profiles.pdf"); plt.close(fig)
 
 
 def figure_case(plt, d, tag, fld):
-    x, v = d["x"], d["v"]; names = list(d["runs"]); col = dict(COL)
-    for j, n in enumerate(n for n in names if n not in col): col[n] = OTHER[j % len(OTHER)]
+    x, v = d["x"], d["v"]; names = [n for n in DEFAULT if n in d["runs"]]; col = COL      # the three default closures only
     times = [d["times"][1], d["times"][-1]]
     fig, ax = plt.subplots(len(times), 4, figsize=(17, 4.2*len(times)))
     for row, t in zip(ax, times):
@@ -293,21 +403,29 @@ def main():
     import cases
     a = sys.argv[1:]; do_run = bool(a) and a[0] == "run"
     if do_run: a = a[1:]
-    names, nproc, tags, mode = [], 4, [], "tags"
+    names, nproc, tags, mode, fresh = [], 4, [], "tags", False
     for w in a:
-        if w in ("--closures", "--nproc"): mode = w
+        if w == "--fresh": fresh = True
+        elif w in ("--closures", "--nproc"): mode = w
         elif mode == "--closures": names.append(w)
         elif mode == "--nproc": nproc = int(w); mode = "tags"
         else: tags.append(w)
-    tags = cases.expand(tags or DEFAULT_TAGS); names = names or DEFAULT
+    tags = cases.expand(tags or DEFAULT_TAGS); names = list(specs()) if names == ["all"] else names or DEFAULT
     if not do_run:
         return report(tags)
     os.makedirs("../data", exist_ok=True)
     from multiprocessing import Pool
+    unknown = [n for n in names if n not in specs()]
+    if unknown: raise SystemExit(f"unknown closures {unknown}; known: {sorted(specs())}")
     t0 = time.time()
-    with Pool(min(nproc, len(tags))) as pool:
-        for log in pool.imap(run_case, [(t, names) for t in tags]):
+    with Pool(nproc) as pool:
+        for log in pool.imap(truth_case, [t for t in tags if fresh or not os.path.exists(path(t))]):
             print(log, flush=True)
+        data = {t: pickle.load(open(path(t), "rb")) for t in tags}
+        for tag, name, run, log in pool.imap_unordered(closure_case, [(t, n) for n in names for t in tags], chunksize=1):
+            data[tag]["runs"][name] = run
+            pickle.dump(data[tag], open(path(tag), "wb"))
+            print(f"{time.time()-t0:5.0f}s  {log}", flush=True)
     print(f"total {time.time()-t0:.0f}s")
 
 

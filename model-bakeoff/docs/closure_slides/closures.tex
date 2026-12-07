@@ -31,6 +31,7 @@
 \setbeamerfont{frametitle}{series=\bfseries,size=\large}
 \graphicspath{{../../figs/}}
 \input{../../figs/closure_numbers.tex}
+\input{../../figs/lift_f_numbers.tex}
 
 \newcommand{\dd}{\partial}
 \newcommand{\K}{\mathcal{K}}
@@ -923,6 +924,91 @@ closure's own $n,u,T,q$. Same movie as a file: \texttt{figs/f\_movie\_none.gif}.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
+\begin{frame}{Lifting: the $f$ that a closure's fluid run implies}
+A closed fluid run gives $n_c,u_c,T_c,q_c$ and no distribution. The kinetic equation is
+nonlinear only through the moments of $f$: $u$ and $T$ in the collision operator, $n$ and $T$
+in $\nu$, and $n$ in $E$. Prescribe those from the fluid run and it is linear in $f$:
+\[
+\dd_t\tilde f+v\,\dd_x\tilde f-E_c\,\dd_v\tilde f
+=\nu_c\,\dd_v\!\big[(v-u_c)\tilde f+T_c\,\dd_v\tilde f\big]+H\,\dd_v^2\tilde f ,
+\qquad \tilde f(t=0)=\text{the initial Maxwellian}.
+\]
+\vspace{-0.6em}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.56\textwidth}
+\begin{itemize}
+\item $\tilde f$ is the \emph{lifted} distribution. It has its own moments $\tilde T,\tilde q$.
+\item \textbf{Defect:} $\|\tilde T-T_c\|$ and $\|\tilde q-q_c\|$. It is zero for an exact
+      closure, and it uses no kinetic truth.
+\item \textbf{Nothing is fitted.} There are no parameters, so no case can be tuned on.
+\item One lift is one linear kinetic solve on the truth grid, about \liftWall\,s.
+\end{itemize}
+\end{column}
+\begin{column}{0.41\textwidth}
+\begin{block}{Gate}
+Lifting the \emph{true} history must return the true $f$. On the \liftNcases\ cases it does:
+$T$ within \liftGateT, $q$ within \liftGateQ, and $f$ within \liftGateTV\ in total variation.
+\end{block}
+\end{column}
+\end{columns}
+
+\vfill
+{\scriptsize\color{gray} Solved on the grid by a subclass of the kinetic solver
+(\texttt{lift\_f.py}); \texttt{vlb.py} is unchanged. No particles, no sampling and no
+diffusion model are used: the only property used is linearity once $n,u,T$ are prescribed.}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{The defect ranks the closures without the kinetic truth}
+\centering
+\includegraphics[width=0.84\textwidth]{lift_f_summary.pdf}
+
+\raggedright\footnotesize
+\begin{itemize}
+\item \liftNclosures\ closures, \liftNcases\ cases (public and held-out), four times:
+      \liftN\ points. Rank correlation of defect with true error: \liftRhoT\ for $T$,
+      \liftRhoQ\ for $q$.
+\item \textbf{It underestimates the temperature error.} Defect over true error has median
+      \liftRatioMedT\ and range \liftRatioLoT--\liftRatioHiT. It is close to 1 early and
+      falls by $t=100$, as expected if collisions pull $\tilde T$ back to $T_c$ (not tested).
+\item \textbf{Within one closure it is less reliable.} The rank correlation across cases and
+      times runs from $\liftWithinLoT$ to \liftWithinHiT\ (median \liftWithinMedT).
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{Lifting: every closure}
+\centering\scriptsize\renewcommand{\arraystretch}{0.88}
+\input{../../figs/lift_f_table.tex}
+
+\vspace{0.2em}
+\raggedright\scriptsize
+Mean over the \liftNcases\ public and held-out cases and $t=10,25,50,100$. True error: the
+closed fluid run against the kinetic truth, $T$ normalised as in the score and $q$ by
+$\|q_{\rm true}\|$. Defect: lifted against the closure's own, normalised by
+$\|T_c-\langle T_c\rangle\|$ and $\|\tilde q\|$. Distance of $f$: total variation
+$\tfrac12\!\int|f-f_{\rm true}|\,dv/n$, mean over $x$; ``Grad form'' is the Maxwellian plus the
+$q$ term from the closure's $n,u,T,q$. Source: \texttt{lift\_f.py}.
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{Lifting on the public Poisson hot spot, $t=100$}
+\centering
+\includegraphics[width=\textwidth]{lift_f_profiles.pdf}
+
+\raggedright
+\begin{itemize}
+\item \textbf{The defect covers the same region as the true error.} It falls furthest
+      short of it at the fronts. Dotted: the floor, from lifting the true history.
+\item \textbf{The lifted $f$ is closer to the true $f$ than the Grad form} for all
+      \liftTVbetter\ closures that run. With the \emph{true} moments the Grad form is still
+      \liftGradTruthTV\ from the truth; the lifted $f$ is not limited by a fixed shape.
+\item \textbf{Positivity.} The Grad form goes negative by up to \liftMinGrad\% of the peak
+      of $f$; the lifted $f$ by at most \liftMinLift\%.
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
 \begin{frame}{The classical limit: the linear tier}
 $T=1+10^{-3}\cos kx$, constant $\nu$. Error: $\max_t|\hat T(t)-\hat T_{\rm exact}(t)|/10^{-3}$
 against exact Hermite linear theory.
@@ -950,6 +1036,7 @@ against exact Hermite linear theory.
 
 % ---------------------------------------------------------------------------------------
 \begin{frame}{What the comparison says}
+\footnotesize
 \begin{itemize}
 \item \textbf{Evolving $q$ exactly is most of the gain.} On the held-out cases the chain
       closure, with no parameters, has \FourierOverChain$\times$ less temperature error than
@@ -969,6 +1056,9 @@ against exact Hermite linear theory.
       closure and its derived follow-ups, field-free error is \chainFieldLo--\chainFieldHi$\times$
       the Poisson error on the public problems. For the two stateless kernels it is
       \kernelFieldRatioA$\times$ and \kernelFieldRatioB$\times$.
+\item \textbf{A closure's error can be estimated without the truth.} Lifting each fluid run
+      to a distribution gives a defect that ranks the closures as their true errors do
+      (rank correlation \liftRhoT\ in $T$), but its median is \liftRatioMedT\ of the true $T$ error.
 \item \textbf{All of this is closure error.} The solver's own error with the true $q$ is
       \floorPoisson\ (Poisson) and \floorNone\ (field-free), far below every score.
 \end{itemize}
@@ -986,6 +1076,7 @@ against exact Hermite linear theory.
       \texttt{Chain5N}) fail.
 \item \textbf{Lenard--Bernstein is mild.} $\nu$ does not depend on $v$. The depth-kernel
       argument of study m2 uses that directly; a Coulomb $\nu(v)$ will need it redone.
+\item \textbf{Lifting is a diagnostic.} It costs a kinetic solve and its defect underestimates the $T$ error.
 \item \textbf{Cost.} The kernels are applied as dense sums, $O(N_x^2)$ per stage. Fine at
       $N_x=256$; not a design for production.
 \end{itemize}
@@ -996,7 +1087,7 @@ dynamic tail) in one closure, and test whether the tuned knobs are still needed 
 \vfill
 {\footnotesize\color{gray} Code: \texttt{model-bakeoff/code/my\_closures.py} and
 \texttt{code/entries/}. Every figure, table and quoted number in this deck is written by
-\texttt{code/make\_closure\_slides.py} from saved output.}
+\texttt{code/make\_closure\_slides.py} or \texttt{code/lift\_f.py} from saved output.}
 \end{frame}
 
 \end{document}
