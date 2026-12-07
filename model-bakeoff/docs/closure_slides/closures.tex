@@ -21,7 +21,7 @@
 \newcommand{\framescore}{}
 \newcommand{\setscore}[1]{\gdef\framescore{\csname sl#1\endcsname.}}
 \newcommand{\clearscore}{\gdef\framescore{}}
-\setbeamertemplate{footline}{\hspace{1.2em}{\scriptsize\color{accent}\framescore}\hfill{\scriptsize\color{gray}TEMPEST closure sprint\quad\insertframenumber}\hspace{1.2em}\vspace{0.6em}}
+\setbeamertemplate{footline}{\hspace{1.2em}{\scriptsize\color{accent}\framescore}\hfill{\scriptsize\color{gray}TEMPEST sprint\quad\insertframenumber}\hspace{1.2em}\vspace{0.6em}}
 \definecolor{accent}{HTML}{2A78D6}
 \definecolor{warm}{HTML}{EB6834}
 \setbeamercolor{frametitle}{fg=black}
@@ -705,7 +705,8 @@ d(h)=\frac{h^2}{h^2+0.03^2},\quad h=\frac{|q_{tK}|+|q_F|}{q_{\rm fs}} .
 \item \textbf{Network and fit} (\texttt{MLPAB2\_ens}). $7\to24\to24\to1$, $\tanh$, 817 weights.
       Full-batch L-BFGS on the a priori error of the training cases. The entry is the mean of
       three seeds.
-\item \textbf{Result.} A small gain over the kernel alone, a priori and a posteriori.
+\item \textbf{Result.} A small gain a priori. A posteriori at $t=100$ it is better than the
+      kernel alone field-free and worse with Poisson.
 \end{itemize}
 \end{frame}
 \clearscore
@@ -837,8 +838,9 @@ other knobs of study p4 & rescaled $\lmfp$, other amplitude factors, field-point
 \vspace{0.2em}
 \raggedright\scriptsize
 A priori: $\|q-q_{\rm true}\|/\|q_{\rm true}\|$. A posteriori:
-$\|T-T_{\rm true}\|/\|T_{\rm true}-\langle T_{\rm true}\rangle\|$. Means over
-$t=10,25,50,100$ and over the cases. For closures that carry a field, a priori means the
+$\|T-T_{\rm true}\|/\|T_{\rm true}-\langle T_{\rm true}\rangle\|$ at $t=100$, as the
+sprint scores it, and its mean over $t=10,25,50,100$. $q$ is the mean over the four times.
+All are means over the cases. For closures that carry a field, a priori means the
 field is integrated along the kinetic truth history. Every run completed.
 The held-out cases were generated after the closures were built; they vary contrast, width,
 heating, $\nu_0$ and the field option. Source:
@@ -853,9 +855,10 @@ $\dagger$~selective truncation chosen on training cases.
 
 \vspace{0.2em}
 \raggedright\scriptsize
-A posteriori $\|T-T_{\rm true}\|/\|T_{\rm true}-\langle T_{\rm true}\rangle\|$, mean over
-$t=10,25,50,100$, from the closed fluid run. Held-out Poisson is the mean of cases a and c;
-held-out field-free is case b. A failed run is shown with the earliest time at which it failed.
+A posteriori $\|T-T_{\rm true}\|/\|T_{\rm true}-\langle T_{\rm true}\rangle\|$ from the
+closed fluid run. Left: at $t=100$, the sprint's score. Right: mean over $t=10,25,50,100$.
+P: Poisson; ff: field-free. Held-out Poisson is the mean of cases a and c; held-out field-free
+is case b. Grad's run fails at $t=\gradFailP$, \gradFailN, \gradFailHP\ and \gradFailHN\ in the four columns (earliest case).
 Bold: best in the column. Source: the consolidated JSON files, and
 \texttt{make\_closure\_slides.py extra} for the flux-limited, fixed-$\lambda$, Grad and
 quasi-steady rows.
@@ -1038,21 +1041,22 @@ against exact Hermite linear theory.
 \begin{frame}{What the comparison says}
 \footnotesize
 \begin{itemize}
-\item \textbf{Evolving $q$ exactly is most of the gain.} On the held-out cases the chain
+\item \textbf{Evolving $q$ exactly is the first step.} On the held-out cases at $t=100$ the chain
       closure, with no parameters, has \FourierOverChain$\times$ less temperature error than
       Fourier. The best follow-ups gain a further factor of \ChainOverBest.
-\item \textbf{Each derived correction helps on its own.} The second-order source and one more
-      evolved mode each roughly halve the chain closure's error. The depth kernel and a
-      deeper dynamic tail take it lower.
+\item \textbf{Each derived correction helps on its own.} The second-order source cuts the
+      chain closure's error by \srcFactor$\times$ and one more evolved mode by
+      \modeFactor$\times$. The depth kernel and a deeper dynamic tail take it lower.
 \item \textbf{Two independent implementations agree.} \texttt{Chain5} and \texttt{Dyn4} are
-      the same model written by different studies in different variables; their scores agree
-      to within 0.001.
-\item \textbf{Derived and fitted closures end in the same place.} On the held-out cases the best
-      derived closure and the two tuned ones differ only in the third decimal place.
-\item \textbf{A priori and a posteriori still disagree.} The neural closure has by far the
-      best a priori $q$ and is not the best in $T$. The stateless kernels beat the plain chain
-      closure but trail every corrected closure that evolves $q$.
-\item \textbf{The field changes little, except for the stateless kernels.} For the chain
+      the same model written by different studies in different variables; their scores at $t=100$
+      differ by at most \twinDiff.
+\item \textbf{At $t=100$ the best derived closure leads the tuned ones.} Held-out:
+      \heldChainFiveT\ against \heldTuned\ and \heldHybrid. The knobs were tuned on the
+      four-time mean, where the three are within 0.001.
+\item \textbf{A priori and a posteriori still disagree.} On the held-out cases the neural
+      closure has by far the best a priori $q$ and is not the best in $T$. The stateless
+      kernels beat the plain chain closure there but trail every corrected closure that evolves $q$.
+\item \textbf{The effect of the field depends on the closure.} At $t=100$, for the chain
       closure and its derived follow-ups, field-free error is \chainFieldLo--\chainFieldHi$\times$
       the Poisson error on the public problems. For the two stateless kernels it is
       \kernelFieldRatioA$\times$ and \kernelFieldRatioB$\times$.
@@ -1060,7 +1064,7 @@ against exact Hermite linear theory.
       to a distribution gives a defect that ranks the closures as their true errors do
       (rank correlation \liftRhoT\ in $T$), but its median is \liftRatioMedT\ of the true $T$ error.
 \item \textbf{All of this is closure error.} The solver's own error with the true $q$ is
-      \floorPoisson\ (Poisson) and \floorNone\ (field-free), far below every score.
+      \floorPoisson\ (Poisson) and \floorNone\ (field-free) at $t=100$, below every score.
 \end{itemize}
 \end{frame}
 

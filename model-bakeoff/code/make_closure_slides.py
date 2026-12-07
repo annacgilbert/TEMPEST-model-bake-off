@@ -27,6 +27,10 @@ and writes closure_kernel.pdf, closure_profiles.pdf (Poisson), closure_profiles_
 (field-free), closure_f.pdf, closure_scores.tex, closure_field_post.tex, closure_field_prior.tex,
 closure_linear.tex and closure_numbers.tex to ../figs/.
 
+A posteriori T is reported at t = 100, the sprint's score (evaluate.py), with the mean over
+t = 10, 25, 50, 100 next to it.  The slide footers and the ratios quoted in the text use
+t = 100.  A priori q is the mean over the four times, as in evaluate.py.
+
 Colleagues' entries: add one line per entry to entries/colleagues.txt,
     path/to/file.py:ClassName | Label on the slides
 then run `extra` and the build.  Each gets a row in the two by-field tables.  `extra` scores
@@ -182,6 +186,10 @@ def build():
         raise SystemExit(f"missing {EXTRA_OUT}: run `python make_closure_slides.py extra` first")
     missing = [k for k, _, _ in colleagues() if k not in ex["scores"]]
     if missing: raise SystemExit(f"{COLLEAGUES} lists {missing}, not in {EXTRA_OUT}: rerun `extra`")
+    # the sprint's a posteriori score is T at t = 100 (evaluate.py); post_mean is the mean of four times
+    for rec in list(cons.values()) + list(ex["scores"].values()):
+        for r in rec.values():
+            r["post_100"] = r["post"].get(100, r["post"].get("100")) if r["status"] == "ok" else None
 
     # ---- 1. the chain response G and the conductivity it implies ----
     kl = np.logspace(-2, 2, 300); G = chain_G(kl)
@@ -269,26 +277,27 @@ def build():
     for fld in ("poisson", "none"):
         o = pickle.load(open(f"../data/oracle_{fld}_256_256_0.05.pkl", "rb"))
         floor[fld] = float(np.mean([o["scores"][256]["by_time"][t]["score"] for t in (10, 25, 50, 100)]))
+        floor[fld, 100] = float(o["scores"][256]["by_time"][100]["score"])
     best = {(tags, key): min(v for v in (mean(n, list(tags), key) for n, _, _ in ROWS) if v is not None)
-            for tags in (tuple(HIDDEN), tuple(PUBLIC)) for key in ("post_mean", "apriori_mean")}
+            for tags in (tuple(HIDDEN), tuple(PUBLIC)) for key in ("post_100", "post_mean", "apriori_mean")}
     def cell(n, tags, key):
         v = mean(n, tags, key)
         s = num(v)
         return r"\textbf{" + s + "}" if v is not None and v == best[tuple(tags), key] else s
-    L = [r"\begin{tabular}{@{}llcccc@{}}", r"\toprule",
-         r" & & \multicolumn{2}{c}{Held-out cases (3)} & \multicolumn{2}{c}{Public problems (2)}\\",
-         r"\cmidrule(lr){3-4}\cmidrule(l){5-6}",
-         r"Closure & Kind & a priori $q$ & a posteriori $T$ & a priori $q$ & a posteriori $T$\\", r"\midrule"]
+    L = [r"\begin{tabular}{@{}llcccccc@{}}", r"\toprule",
+         r" & & \multicolumn{3}{c}{Held-out cases (3)} & \multicolumn{3}{c}{Public problems (2)}\\",
+         r"\cmidrule(lr){3-5}\cmidrule(l){6-8}",
+         r"Closure & Kind & $q$ & $T$, $t=100$ & $T$, mean & $q$ & $T$, $t=100$ & $T$, mean\\", r"\midrule"]
     prev = None
     for n, lab, kind in ROWS:
         grp = "b" if kind == "baseline" else "d" if kind.startswith("derived") else "l"
         if prev and grp != prev: L.append(r"\addlinespace[2pt]")
         prev = grp
         fails = [t for t in HIDDEN + PUBLIC if cons[n][t]["status"] != "ok"]
-        L.append(f"{lab} & {kind.replace('*', '$^\\dagger$')} & {cell(n, HIDDEN, 'apriori_mean')} & {cell(n, HIDDEN, 'post_mean')}"
-                 f" & {cell(n, PUBLIC, 'apriori_mean')} & {cell(n, PUBLIC, 'post_mean')}"
+        L.append(f"{lab} & {kind.replace('*', '$^\\dagger$')} & {cell(n, HIDDEN, 'apriori_mean')} & {cell(n, HIDDEN, 'post_100')} & {cell(n, HIDDEN, 'post_mean')}"
+                 f" & {cell(n, PUBLIC, 'apriori_mean')} & {cell(n, PUBLIC, 'post_100')} & {cell(n, PUBLIC, 'post_mean')}"
                  + (r" (failed: " + ", ".join(fails).replace("_", r"\_") + ")" if fails else "") + r"\\")
-    L += [r"\midrule", f"Solver floor (true $q$) & & & & & {num(np.mean(list(floor.values())), 4)}\\\\",
+    L += [r"\midrule", f"Solver floor (true $q$) & & & & & & {num(np.mean([floor['poisson', 100], floor['none', 100]]), 4)} & {num(np.mean([floor['poisson'], floor['none']]), 4)}\\\\",
           r"\bottomrule", r"\end{tabular}"]
     open(F + "closure_scores.tex", "w").write("\n".join(L) + "\n")
 
@@ -308,23 +317,39 @@ def build():
         ts = [float(r[t]["status"].split("t=")[1].split()[0]) for t in tags if r[t]["status"] != "ok"]
         return min(ts) if ts else None
     cols = [(h, kind, tags) for kind in ("Public", "Held-out") for h, pub, hid in FIELDS for tags in [pub if kind == "Public" else hid]]
-    for key, fname in (("post_mean", "closure_field_post.tex"), ("apriori_mean", "closure_field_prior.tex")):
+    def field_cells(key, fail_time):
         bst = [min(v for v in (fmean(r, tags, key) for _, _, r in allrows) if v is not None) for _, _, tags in cols]
-        L = [r"\begin{tabular}{@{}lcccc@{}}", r"\toprule",
-             r" & \multicolumn{2}{c}{Public problems} & \multicolumn{2}{c}{Held-out cases}\\", r"\cmidrule(lr){2-3}\cmidrule(l){4-5}",
-             "Closure & " + " & ".join(h + (f" ({len(tags)})" if kind == "Held-out" else "") for h, kind, tags in cols) + r"\\", r"\midrule"]
-        for i, (n, lab, r) in enumerate(allrows):
-            if n in ("ChainClosure", "TunedChain") or (ex["colleagues"] and n == ex["colleagues"][0]): L.append(r"\addlinespace[2pt]")
+        out = {}
+        for n, _, r in allrows:
             cells = []
             for (h, kind, tags), b in zip(cols, bst):
                 v = fmean(r, tags, key); tf = tfail(r, tags)
-                cells.append(f"fails, $t={tf:.1f}$" if key == "post_mean" and tf is not None
+                cells.append((f"fails, $t={tf:.1f}$" if fail_time else "fails") if key.startswith("post") and tf is not None
                              else r"\textbf{" + num(v) + "}" if num(v) == num(b) else num(v))
-            L.append(lab + " & " + " & ".join(cells) + r"\\")
-        if key == "post_mean":
-            L += [r"\midrule", f"Solver floor (true $q$) & {num(floor['poisson'], 4)} & {num(floor['none'], 4)} & -- & --\\\\"]
-        L += [r"\bottomrule", r"\end{tabular}"]
-        open(F + fname, "w").write("\n".join(L) + "\n")
+            out[n] = cells
+        return out
+    heads = " & ".join(h + (f" ({len(tags)})" if kind == "Held-out" else "") for h, kind, tags in cols)
+    gap = lambda n: [r"\addlinespace[2pt]"] if n in ("ChainClosure", "TunedChain") or (ex["colleagues"] and n == ex["colleagues"][0]) else []
+    # a posteriori T: the sprint's score (t = 100) and the mean of the four output times, side by side
+    c100, cmean = field_cells("post_100", False), field_cells("post_mean", False)
+    short = " & ".join("P" + (f" ({len(tags)})" if kind == "Held-out" else "") if h == "Poisson" else "ff" for h, kind, tags in cols)
+    L = [r"\begin{tabular}{@{}lcccccccc@{}}", r"\toprule",
+         r" & \multicolumn{4}{c}{At $t=100$ (the sprint's score)} & \multicolumn{4}{c}{Mean of $t=10,25,50,100$}\\", r"\cmidrule(lr){2-5}\cmidrule(l){6-9}",
+         r" & \multicolumn{2}{c}{Public} & \multicolumn{2}{c}{Held-out} & \multicolumn{2}{c}{Public} & \multicolumn{2}{c}{Held-out}\\",
+         f"Closure & {short} & {short}" + r"\\", r"\midrule"]
+    for n, lab, r in allrows:
+        L += gap(n) + [lab + " & " + " & ".join(c100[n] + cmean[n]) + r"\\"]
+    L += [r"\midrule", f"Solver floor (true $q$) & {num(floor['poisson', 100], 4)} & {num(floor['none', 100], 4)} & -- & -- & "
+                       f"{num(floor['poisson'], 4)} & {num(floor['none'], 4)} & -- & --\\\\", r"\bottomrule", r"\end{tabular}"]
+    open(F + "closure_field_post.tex", "w").write("\n".join(L) + "\n")
+    cpri = field_cells("apriori_mean", False)
+    L = [r"\begin{tabular}{@{}lcccc@{}}", r"\toprule",
+         r" & \multicolumn{2}{c}{Public problems} & \multicolumn{2}{c}{Held-out cases}\\", r"\cmidrule(lr){2-3}\cmidrule(l){4-5}",
+         f"Closure & {heads}" + r"\\", r"\midrule"]
+    for n, lab, r in allrows:
+        L += gap(n) + [lab + " & " + " & ".join(cpri[n]) + r"\\"]
+    L += [r"\bottomrule", r"\end{tabular}"]
+    open(F + "closure_field_prior.tex", "w").write("\n".join(L) + "\n")
 
     # ---- 4. linear tier ----
     kls = [0.03, 0.1, 0.3, 1.0, 3.0]
@@ -339,25 +364,30 @@ def build():
 
     # ---- 5. numbers quoted in the text ----
     kn = json.load(open("entries/p4_inloop_params.json"))["knobs"]
-    ratio = lambda a, b, tags: mean(a, tags, "post_mean")/mean(b, tags, "post_mean")
+    ratio = lambda a, b, tags: mean(a, tags, "post_100")/mean(b, tags, "post_100")
     M = {"knobBeta": f"{kn['beta']:.2f}", "knobG": f"{kn['g']:.2f}", "knobD": f"{kn['d']:.1f}",
-         "floorPoisson": f"{floor['poisson']:.4f}", "floorNone": f"{floor['none']:.4f}",
+         "floorPoisson": f"{floor['poisson', 100]:.4f}", "floorNone": f"{floor['none', 100]:.4f}",
          "phaseMixSlope": f"{c:.2f}", "kappaCheck": f"{check:.1e}",
          "FourierOverChain": f"{ratio('Fourier', 'ChainClosure', HIDDEN):.1f}",
-         "ChainOverBest": f"{mean('ChainClosure', HIDDEN, 'post_mean')/best[tuple(HIDDEN), 'post_mean']:.1f}"}
+         "ChainOverBest": f"{mean('ChainClosure', HIDDEN, 'post_100')/best[tuple(HIDDEN), 'post_100']:.1f}"}
+    h100 = lambda n: mean(n, HIDDEN, "post_100")
+    M.update(heldChainFiveT=num(h100("Chain5T")), heldTuned=num(h100("TunedChain")), heldHybrid=num(h100("HybridChainFit")),
+             srcFactor=f"{h100('ChainClosure')/h100('ChainBurnett'):.1f}", modeFactor=f"{h100('ChainClosure')/h100('Chain5'):.1f}",
+             twinDiff=f"{max(abs(cons['Chain5'][t]['post_100'] - cons['Dyn4'][t]['post_100']) for t in HIDDEN + PUBLIC):.4f}")
     wz = lambda f: float(np.load("entries/" + f)["loss"])
     M["pinnLoss"], M["pinnLossG"] = f"{wz('p1_pinn_weights.npz'):.3f}", f"{wz('p1_pinn_weights_g.npz'):.2f}"
     # one score line per closure, shown in the footer of its slide: both fields, public and held-out
     def both(r, kind, key):          # "Poisson value / field-free value"
-        return " / ".join("fails" if key == "post_mean" and tfail(r, tags) is not None else num(fmean(r, tags, key))
+        return " / ".join("fails" if key == "post_100" and tfail(r, tags) is not None else num(fmean(r, tags, key))
                           for _, pub, hid in FIELDS for tags in [pub if kind == "Public" else hid])
     SL = {n: "Poisson / field-free. " + ". ".join(
-              f"{kind}: $q$ {both(r, kind, 'apriori_mean')}, $T$ {both(r, kind, 'post_mean')}"
+              f"{kind}: $q$ {both(r, kind, 'apriori_mean')}, $T_{{100}}$ {both(r, kind, 'post_100')}"
               for kind in ("Public", "Held-out")) for n, _, r in allrows}
     g4 = ex["scores"]["Grad4"]
     M["gradFailP"], M["gradFailN"] = f"{tfail(g4, ['public_poisson']):.1f}", f"{tfail(g4, ['public_none']):.1f}"
+    M["gradFailHP"], M["gradFailHN"] = f"{tfail(g4, FIELDS[0][2]):.1f}", f"{tfail(g4, FIELDS[1][2]):.1f}"
     byname = {n: r for n, _, r in allrows}
-    fr = lambda n: fmean(byname[n], ["public_none"], "post_mean")/fmean(byname[n], ["public_poisson"], "post_mean")
+    fr = lambda n: fmean(byname[n], ["public_none"], "post_100")/fmean(byname[n], ["public_poisson"], "post_100")
     M["kernelFieldRatioA"], M["kernelFieldRatioB"] = f"{fr('LearnedAB2'):.1f}", f"{fr('MLPAB2_ens'):.1f}"
     chain = ["ChainClosure", "ChainBurnett", "DepthSrc", "Chain5", "Dyn4", "Lin6", "Chain5T"]
     M["chainFieldLo"], M["chainFieldHi"] = f"{min(fr(n) for n in chain):.1f}", f"{max(fr(n) for n in chain):.1f}"
