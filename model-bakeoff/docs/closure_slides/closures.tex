@@ -34,6 +34,7 @@
 \graphicspath{{../../figs/}}
 \input{../../figs/closure_numbers.tex}
 \input{../../figs/lift_f_numbers.tex}
+\input{../../figs/closure_timing_numbers.tex}
 
 \newcommand{\dd}{\partial}
 \newcommand{\K}{\mathcal{K}}
@@ -106,6 +107,25 @@ the held-out cases. The closures are defined on the slides that follow. Same mov
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
+\begin{frame}{The cases: \nTraining\ training, \nValidation\ validation, \nPublic\ public, \nHeldout\ held-out}
+\centering\scriptsize\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{4pt}\setlength{\extrarowheight}{1pt}
+\input{../../figs/closure_cases.tex}
+
+\vspace{0.3em}
+\raggedright\footnotesize
+\begin{itemize}
+\item Every case is a hot spot in the sprint's geometry, run to $t=100$ with the kinetic code:
+      $T_0=T_c+(T_h-T_c)\,s(x)$, heating $H_0\,s(x)$, $s=\big[\tfrac12(1+\cos 2\pi(x-L/2)/L)\big]^p$.
+      Larger $p$ is a narrower spot.
+\item The derived closures have nothing fitted. Two choices in deriving them, the truncation
+      marked $\dagger$ and the depth $J=6$, were made on the training cases.
+\item The public and held-out cases were never used to fit or select. The held-out cases were
+      generated after every closure was final.
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
 \begin{frame}{The exact equation for $q$ has one unknown}
 Central moments $M_k=\int (v-u)^k f\,dv$ obey a hierarchy. At $k=3$, with $r=M_4$ and its
 Maxwellian value $\rM=3p^2/n$:
@@ -152,36 +172,40 @@ one fixed $\lmfp$.
 
 % ---------------------------------------------------------------------------------------
 \begin{frame}{The baselines side by side}
-\scriptsize\renewcommand{\arraystretch}{1.1}
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}R{0.085\textwidth}R{0.27\textwidth}R{0.16\textwidth}R{0.185\textwidth}cc@{}}
-\toprule
-Closure & $q$ & What it keeps & What it misses & $q$ error & $T$ error\\
-\midrule
+\scriptsize\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{3pt}\setlength{\extrarowheight}{4.5pt}
+\begin{tabular}{|R{0.085\textwidth}|R{0.265\textwidth}|R{0.155\textwidth}|R{0.18\textwidth}|c|c|}
+\hline
+\textbf{Closure} & \textbf{$q$} & \textbf{What it keeps} & \textbf{What it misses} & \textbf{$q$ error} & \textbf{$T$ error}\\[2pt]
+\hline
 Fourier & $q_F=-\kappa_F\,\dd_xT$,\quad $\kappa_F=\dfrac{nT}{2\nu}$
-  & Local balance of drive and damping. Exact for $\lmfp/L_T\ll1$.
-  & Any bound: its peak flux is about six times the true peak. Drains the core.
-  & \bl{q}{Fourier} & \bl{T}{Fourier}\\
+  & Drive balances damping. Exact for $\lmfp/L_T\ll1$.
+  & Any bound: peak flux six times the true peak. Drains the core.
+  & \bl{q}{Fourier} & \bl{T}{Fourier}\\[2pt]
+\hline
 Flux-limited & $\dfrac{q_F}{1+|q_F|/(f\,q_{\rm fs})}$,\quad $f=0.1$,\newline $q_{\rm fs}=nT^{3/2}$
   & Fourier, capped at a fraction of free streaming.
   & Nonlocality; $f$ is tuned. Traps heat in the core.
-  & \bl{q}{FluxLimited} & \bl{T}{FluxLimited}\\
-Linear kernel, fixed $\lmfp$ & $\hat q(k)=\dfrac{\kappa(k\lmfp_{\rm ref})}{\kappa_F}\,\hat q_F(k)$
-  & The exact static nonlocal response of a uniform plasma.
+  & \bl{q}{FluxLimited} & \bl{T}{FluxLimited}\\[2pt]
+\hline
+Kernel, fixed $\lmfp$ & $\hat q(k)=\dfrac{\kappa(k\lmfp_{\rm ref})}{\kappa_F}\,\hat q_F(k)$
+  & Exact static nonlocal response of a uniform plasma.
   & $\lmfp$ varies 100-fold across the hot spot. No memory, no flow.
-  & \bl{q}{FixedKernel} & \bl{T}{FixedKernel}\\
-Linear kernel, local $\lmfp$ (ours) & $\hat q(k)=\!\int\! K\big(|k|\lmfp(x')\big)$\newline\hspace*{2.6em}$\times\,q_F(x')\,e^{-ikx'}dx'$
+  & \bl{q}{FixedKernel} & \bl{T}{FixedKernel}\\[2pt]
+\hline
+Kernel, local $\lmfp$ (ours) & $\hat q(k)=\!\int\! K\big(|k|\lmfp(x')\big)$\newline\hspace*{2.6em}$\times\,q_F(x')\,e^{-ikx'}dx'$
   & The same kernel; each source point uses its own $\lmfp$.
   & Memory and flow. The localization is a choice, not derived.
-  & \bl{q}{LocalKernel} & \bl{T}{LocalKernel}\\
+  & \bl{q}{LocalKernel} & \bl{T}{LocalKernel}\\[2pt]
+\hline
 Grad 4-moment & $\dd_t q+\dd_x(uq)+3q\,\dd_xu$\newline\hspace*{1.2em}$+\,\tfrac32\,p\,\dd_xT=-3\nu q$
   & Memory and the flow terms, exactly.
-  & Coupling to higher modes ($D=0$). Rings at $k\lmfp\gtrsim1$, loses realizability.
-  & \bl{q}{Grad4} & fails at $t\approx8$\\
-\bottomrule
+  & Higher modes ($D=0$). Rings at $k\lmfp\gtrsim1$; not realizable.
+  & \bl{q}{Grad4} & fails at $t\approx8$\\[2pt]
+\hline
 \end{tabular}
 
-\vspace{0.4em}
+\vspace{0.2em}
 \raggedright
 Scores are on the two public problems, Poisson / field-free. $T$ error: a posteriori at $t=100$; Grad's runs stop at $t=\gradFailP$ and \gradFailN. $q$ error: a priori, mean over
 $t=10,25,50,100$ with the closure fed the kinetic truth (Grad's $q$ is integrated along the
@@ -264,10 +288,10 @@ with $G_4\equiv G$ and $\chi=T/\nu$. The closure is one extra field and one equa
 \clearscore
 
 % ---------------------------------------------------------------------------------------
-\begin{frame}{Three approximations, eight follow-up studies}
+\begin{frame}{Four approximations in the chain closure, and the studies of each}
 \centering
 \begin{tikzpicture}[x=1.5cm,y=1cm,font=\footnotesize,
-  m/.style={draw,rounded corners=2pt,minimum width=0.95cm,minimum height=0.55cm},
+  m/.style={draw,rounded corners=2pt,minimum width=0.95cm,minimum height=0.45cm},
   ev/.style={m,fill=accent!18},cl/.style={m,fill=black!7}]
 \node[ev] (3) at (0,0) {$q$};
 \node[cl] (4) at (1,0) {$D$};
@@ -277,29 +301,142 @@ with $G_4\equiv G$ and $\chi=T/\nu$. The closure is one extra field and one equa
 \node at (4.75,0) {$\cdots$};
 \foreach \a/\b in {3/4,4/5,5/6,6/7} \draw[<->,gray] (\a) -- (\b);
 \node[anchor=east] at (-0.45,0) {mode};
-\draw[dashed,warm,thick] (0.5,-0.5) -- (0.5,0.55) node[above,black] {chain};
-\draw[dashed,warm,thick] (1.5,-0.5) -- (1.5,0.55) node[above,black] {5-moment};
-\draw[dashed,warm,thick] (3.5,-0.5) -- (3.5,0.55) node[above,black] {$J=6$};
+\draw[dashed,warm,thick] (0.5,-0.35) -- (0.5,0.4) node[above,black] {chain};
+\draw[dashed,warm,thick] (1.5,-0.35) -- (1.5,0.4) node[above,black] {5-moment};
+\draw[dashed,warm,thick] (3.5,-0.35) -- (3.5,0.4) node[above,black] {$J=6$};
 \node[anchor=west,align=left] at (5.0,0.1) {Left of a cut: evolved.\\ Right: slaved, static.};
 \end{tikzpicture}
 
-\vspace{0.4em}
-\small
-\begin{tabular}{@{}>{\raggedright}p{0.36\textwidth}>{\raggedright}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}@{}}
-\toprule
-What the chain closure approximates & Study & Change\\
-\midrule
-The source of $D$: only $T\,\dd_x q$ is kept & \texttt{m4} second-order source & add the terms the exact $D$ equation requires\\
-The localization: a kernel in $x$ with source-point $\lmfp$ & \texttt{m2} depth kernel & derive the kernel's metric from the kinetic equation\\
-The tail is static: modes $\ge4$ have no memory & \texttt{m1} 5-moment chain\newline \texttt{m3} dynamic chain & evolve more modes, move the cut to the right\\
-The tail is linear about a local Maxwellian & \texttt{p1}--\texttt{p4} learned or tuned & fit a correction on kinetic training cases\\
-\bottomrule
+\vspace{0.25em}
+\raggedright\scriptsize\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{3pt}\setlength{\extrarowheight}{1pt}
+\begin{tabular}{|R{0.25\textwidth}|c|R{0.27\textwidth}|R{0.34\textwidth}|}
+\hline
+\textbf{Approximation in the chain closure} & \textbf{Study} & \textbf{Closures} & \textbf{What the study changes}\\
+\hline
+\textbf{1. Source of $D$:} only $T\,\dd_xq$ is kept.
+  & \texttt{m4} & + second-order source & Adds the two terms that were dropped.\\
+\hline
+\textbf{2. Localization:} a kernel in $x$ with the source point's $\lmfp$.
+  & \texttt{m2} & + depth kernel & Kernel in collisional depth, not distance.\\
+\hline
+\textbf{3. Static tail:} modes 4 and up have no memory.
+  & \texttt{m1} & 5-moment chain;\newline 5-moment chain, $T$ source & Evolves $D$, closes at mode 5; then a fuller mode-5 source.\\
+\cline{2-4}
+  & \texttt{m3} & Dynamic chain, $J=4$;\newline Dynamic chain, $J=6$, linear tail & Evolves every mode up to $J$, closes at $J+1$.\\
+\hline
+\textbf{4. Linear tail:} linear theory about a local Maxwellian.
+  & \texttt{p4} & Chain + 3 knobs & Adds three second-order terms, coefficients tuned.\\
+\cline{2-4}
+  & \texttt{p2} & Hybrid chain & Adds two fitted corrections, switched on by $D$.\\
+\cline{2-4}
+  & \texttt{p1} & Local neural closure & A local network replaces the response function.\\
+\hline
+\textbf{A different family:} no field is carried.
+  & \texttt{p3} & Stateless learned kernel;\newline Stateless kernel + MLP & Closed-form solution of the chain-closed $q$ equation; learned kernel shape, then a pointwise correction.\\
+\hline
 \end{tabular}
 
-\vspace{0.3em}
-\raggedright\footnotesize The \texttt{m} studies have no fitted parameters. The \texttt{p} studies
-were fitted on six training cases, selected on three validation cases, and never saw the
-public or held-out cases.
+\vspace{0.2em}
+Eight studies, twelve closures. \texttt{m}: derived, no fitted parameter (7 closures). \texttt{p}: fitted on \nTraining\
+training cases, selected on \nValidation\ validation cases, never shown the public or held-out cases (5 closures).
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{Our derived closures side by side}
+\scriptsize\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{3pt}\setlength{\extrarowheight}{2pt}
+\begin{tabular}{|R{0.12\textwidth}|R{0.07\textwidth}|R{0.29\textwidth}|R{0.205\textwidth}|c|c|}
+\hline
+\textbf{Closure} & \textbf{Evolves} & \textbf{How the unknown is closed} & \textbf{Differs from} & \textbf{$q$ error} & \textbf{$T$ error}\\
+\hline
+Chain closure & $q$
+  & $\tfrac12D=-\K_4\big[\chi\,\dd_xq\big]$
+  & Grad ($D=0$): $D$ from the chain's linear response.
+  & \bl{q}{ChainClosure} & \bl{T}{ChainClosure}\\
+\hline
++ second-order source & $q$
+  & $\tfrac12D=-\K_4\big[\chi\,g\big]$,\newline $g=nT^{-3/2}\,\dd_x\big(T^{3/2}q/n\big)$
+  & Chain closure: source gains $\tfrac32q\,\dd_xT-qT\,\dd_x\!\ln n$.
+  & \bl{q}{ChainBurnett} & \bl{T}{ChainBurnett}\\
+\hline
++ depth kernel & $q$
+  & $\tfrac12D=-\!\int\! W\!\Big(\dfrac{s-s'}{v_t'}\Big)\dfrac{\nu'}{v_t'}\,\chi'g'\,dx'$
+  & Row above: kernel in collisional depth $s=\int\!\nu\,dx$, not $x$.
+  & \bl{q}{DepthSrc} & \bl{T}{DepthSrc}\\
+\hline
+5-moment chain & $q,\,D$
+  & exact $D$ equation;\quad $\sigma=-\K_5\big[\chi\,\dd_xD\big]$
+  & Chain closure: mode 4 has memory.
+  & \bl{q}{Chain5} & \bl{T}{Chain5}\\
+\hline
+Dynamic chain, $J=4$ & $q,\,D$
+  & $h_5=-\K_5\big[\chi\,\dd_xh_4\big]$
+  & 5-moment chain: same model, coded from the $h_m$ equation.
+  & \bl{q}{Dyn4} & \bl{T}{Dyn4}\\
+\hline
+Dynamic chain, $J=6$, linear tail & $q,\,D,$\newline $h_5,\,h_6$
+  & linearized equations for $h_5,h_6$;\newline $h_7=-\K_7\big[\chi\,\dd_xh_6\big]$
+  & 5-moment chain: two more modes, evolved linearly.
+  & \bl{q}{Lin6} & \bl{T}{Lin6}\\
+\hline
+5-moment chain, $T$ source$^\dagger$ & $q,\,D$
+  & $\sigma=-\K_5\big[\nu^{-1}(T\,\dd_xD+2D\,\dd_xT$\newline\hspace*{5.4em}$-\,DT\,\dd_x\!\ln n)\big]$
+  & 5-moment chain: $\sigma$'s source gains two terms; $q\,\dd_xq$ is dropped.
+  & \bl{q}{Chain5T} & \bl{T}{Chain5T}\\
+\hline
+\end{tabular}
+
+\vspace{0.2em}
+\raggedright
+All seven evolve the exact $q$ equation and have no fitted parameter. $D$: fourth-moment excess.
+$\sigma$, $h_m$: mode-5 and mode-$m$ moments. $\K_m$: the chain's static kernel from mode $m$ up, with the
+source point's $\lmfp$. $\chi=T/\nu$. Primes: source point. Scores as on the baselines slide.
+$\dagger$~selective truncation chosen on training cases.
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{Our tuned and learned closures side by side}
+\scriptsize\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{3pt}\setlength{\extrarowheight}{3pt}
+\begin{tabular}{|R{0.12\textwidth}|R{0.07\textwidth}|R{0.29\textwidth}|R{0.205\textwidth}|c|c|}
+\hline
+\textbf{Closure} & \textbf{Evolves} & \textbf{How the unknown is closed} & \textbf{Fitted, and on what} & \textbf{$q$ error} & \textbf{$T$ error}\\[1pt]
+\hline
+Chain + 3 knobs & $q$
+  & $\tfrac12D=-\K_4\!\Big[\chi\,\dd_xq\,\dfrac{1+dw^2}{1+gh}\Big]\!+\!\beta\dfrac{q^2}{p}$
+  & 3 coefficients ($\beta,g,d$). $T$ error of fluid runs, solver in the loop.
+  & \bl{q}{TunedChain} & \bl{T}{TunedChain}\\[1pt]
+\hline
+Hybrid chain & $q,\,D$
+  & $\sigma=-\K_5\big[(1+a_{\rm tail}\phi)\,\chi\,\dd_xD\big]$;\newline $q$ equation gains $\dd_x\K_4\big[a_q\phi\,\chi\,\dd_xq\big]$
+  & 2 coefficients ($a_q,a_{\rm tail}$). Coarse scan on the $T$ error of fluid runs.
+  & \bl{q}{HybridChainFit} & \bl{T}{HybridChainFit}\\[1pt]
+\hline
+Local neural closure & $q$
+  & $\tfrac12\dd_xD\to-\dd_x\big[\chi\,g\,\dd_xq+pT\,f\big]+\nu\,h\,q$,\newline $g,h,f$ from one network of local inputs
+  & 435 weights. Residual of the exact $q$ equation along truth histories.
+  & \bl{q}{PinnClosure} & \bl{T}{PinnClosure}\\[1pt]
+\hline
+Stateless learned kernel & none; uses $t$
+  & $\hat q(k)=\!\int\!\big[K_0(1+c_A)\,q_F$\newline\hspace*{3.2em}$+\,K_1c_B\,\dot q_F\big]e^{-ikx'}dx'$
+  & 42 coefficients in $c_A,c_B$. Ridge regression on the a priori $q$ error.
+  & \bl{q}{LearnedAB2} & \bl{T}{LearnedAB2}\\[1pt]
+\hline
+Stateless kernel + MLP & none; uses $t$
+  & $q=q_{\rm base}+q_{\rm fs}\,d(h)\,N_{\rm odd}(z)$,\newline $q_{\rm base}$: the row above
+  & 817 weights, mean of three seeds. A priori $q$ error.
+  & \bl{q}{MLPAB2_ens} & \bl{T}{MLPAB2_ens}\\[1pt]
+\hline
+\end{tabular}
+
+\vspace{0.2em}
+\raggedright
+All were fitted on the \nTraining\ training cases and selected on the \nValidation\ validation cases. The first two start from the
+chain closure and the 5-moment chain. The third keeps the exact $q$ equation and uses no response function.
+The last two carry no field: $q$ is a kernel applied to the fluid state, with a start-up factor in $t$.
+$w=q/(p\sqrt T)$; $h$, $\phi$: switches on the local Knudsen number and on $D/(2pT)$; $K_0,K_1$: the
+chain-closed response to a drive switched on at $t=0$ and to its rate of change. Scores as on the baselines slide.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
@@ -641,8 +778,8 @@ smooth part of $\langle\cdot\rangle$ open; a cubic matching value and slope is u
 \clearscore
 
 % ---------------------------------------------------------------------------------------
-\begin{frame}{Colleague entry: a recurrent neural operator (Tang, Burnett)}
-From Tage Burnett's slides (Georgia Tech, with Qi Tang; December 2026). Write the exact $q$
+\begin{frame}{Colleague entry: a recurrent neural operator (Burnett and Tang)}
+From the slides of T.~Burnett and Q.~Tang (Georgia Tech, December 2026). Write the exact $q$
 equation as Fourier plus a remainder and learn the remainder:
 \[
 q=-\kappa_F\,\dd_xT-\frac{B}{3\nu},\qquad
@@ -669,7 +806,7 @@ the next two slides.}
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
-\begin{frame}{Tang and Burnett's results: Poisson and field-free}
+\begin{frame}{Burnett and Tang's results: Poisson and field-free}
 \centering
 \includegraphics[page=5,trim=53 15 51 11,clip,height=0.66\textheight]{external/rno_slides_burnett_2026-12-04.pdf}
 
@@ -678,13 +815,13 @@ Top row: Poisson. Bottom row: field-free. Left: a priori $q$ at $t=10$. Right: $
 $t=100$ from the closed run. RNO is the recurrent operator, FNO the feed-forward one.
 
 \vfill
-{\scriptsize\color{gray} Figure: Tage Burnett (Georgia Tech), with Qi Tang, ``Recurrent
+{\scriptsize\color{gray} Figure: T.~Burnett and Q.~Tang (Georgia Tech), ``Recurrent
 neural operator for heat-flux closure'', slides posted to the sprint channel on 4 December
 2026. Cropped, otherwise unchanged; these runs are theirs and were not repeated here.}
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
-\begin{frame}{Tang and Burnett's results: the linear tier}
+\begin{frame}{Burnett and Tang's results: the linear tier}
 \centering
 \includegraphics[page=4,trim=14 77 11 53,clip,width=\textwidth]{external/rno_slides_burnett_2026-12-04.pdf}
 
@@ -696,7 +833,7 @@ neural operator for heat-flux closure'', slides posted to the sprint channel on 
       error number.
 \end{itemize}
 \vfill
-{\scriptsize\color{gray} Figure: Tage Burnett (Georgia Tech), with Qi Tang, ``Recurrent
+{\scriptsize\color{gray} Figure: T.~Burnett and Q.~Tang (Georgia Tech), ``Recurrent
 neural operator for heat-flux closure'', slides posted to the sprint channel on 4 December
 2026. Cropped, otherwise unchanged; these runs are theirs and were not repeated here.}
 \end{frame}
@@ -726,7 +863,7 @@ other knobs of study p4 & rescaled $\lmfp$, other amplitude factors, field-point
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
-\begin{frame}{Scores on cases no closure was built on}
+\begin{frame}{Scores on the \nHeldout\ held-out cases and the \nPublic\ public problems}
 \centering\scriptsize\renewcommand{\arraystretch}{0.95}
 \input{../../figs/closure_scores.tex}
 
@@ -737,8 +874,8 @@ $\|T-T_{\rm true}\|/\|T_{\rm true}-\langle T_{\rm true}\rangle\|$ at $t=100$, as
 sprint scores it, and its mean over $t=10,25,50,100$. $q$ is the mean over the four times.
 All are means over the cases. For closures that carry a field, a priori means the
 field is integrated along the kinetic truth history. Every run completed.
-The held-out cases were generated after the closures were built; they vary contrast, width,
-heating, $\nu_0$ and the field option. Source:
+None of the \nTraining\ training or \nValidation\ validation cases is in this table. The \nHeldout\ held-out cases
+were generated after the closures were built. Source:
 \texttt{code/entries/consolidated\_2026-11-28/}, one JSON per closure.
 $\dagger$~selective truncation chosen on training cases.
 \end{frame}
@@ -770,6 +907,46 @@ A priori $\|q-q_{\rm true}\|/\|q_{\rm true}\|$, mean over $t=10,25,50,100$, with
 fed the kinetic truth. For closures that carry a field (Grad included), the field is integrated
 along the truth history, so Grad has an a priori score although its own run fails.
 Same cases and sources as the previous slide.
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{Run time: every closure against the kinetic code}
+\centering
+\includegraphics[width=0.93\textwidth]{closure_timing.pdf}
+
+\raggedright\scriptsize
+\begin{itemize}
+\item One run at a time, in one process, on the five scored cases. The kinetic code takes \timeKinetic\,s
+      (\timeKinLo\ to \timeKinHi). \timeN\ closures run to the end, in \timeFastest\ to \timeSlowest\,s;
+      \timeNslower\ is slower than the kinetic code.
+\item Building a closure's kernels (up to \timeSetup\,s, once) is not counted. Median load average during
+      the runs: \timeLoad. Reruns reproduce the saved $T$ errors to \timeMaxDiff\ on all \timeNchk\ completed runs.
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{Accuracy against cost}
+\centering
+\includegraphics[width=0.93\textwidth]{closure_cost_error.pdf}
+
+\raggedright\scriptsize
+Dot: mean $T$ error at $t=100$ on the held-out cases. Bar: up to the worst of the five scored cases.
+Horizontal: median run time over the five cases. Lower left is better. Dashed line: the kinetic code.
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+\begin{frame}{Run time: steps and cost per step}
+\centering\scriptsize\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{4pt}\setlength{\extrarowheight}{1pt}
+\input{../../figs/closure_timing.tex}
+
+\vspace{0.3em}
+\raggedright\scriptsize
+Medians over the five scored cases; the range is over the cases. Kinetic / closure: the kinetic code's time
+divided by the closure's, case by case. $T$ error: held-out cases, $t=100$.
+\textbf{Two ways to be slow.} The chain closures take about 500 steps of 4 to 5\,ms. Fourier and the other
+closures with a diffusive step limit take over 10\,000 cheap steps. The depth kernel takes few steps but
+each is a dense sum. The local-$\lambda$ kernel pays both. Source: \texttt{time\_closures.py}, run \timeDate.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------

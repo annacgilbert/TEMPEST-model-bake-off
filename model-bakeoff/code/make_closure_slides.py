@@ -25,7 +25,7 @@ The build step reads
                                               entries on the public and held-out cases; from `extra`),
 and writes closure_kernel.pdf, closure_profiles.pdf (Poisson), closure_profiles_none.pdf
 (field-free), closure_f.pdf, closure_scores.tex, closure_field_post.tex, closure_field_prior.tex,
-closure_linear.tex and closure_numbers.tex to ../figs/.
+closure_linear.tex, closure_cases.tex and closure_numbers.tex to ../figs/.
 
 A posteriori T is reported at t = 100, the sprint's score (evaluate.py), with the mean over
 t = 10, 25, 50, 100 next to it.  The slide footers and the ratios quoted in the text use
@@ -362,6 +362,23 @@ def build():
     L += [r"\bottomrule", r"\end{tabular}"]
     open(F + "closure_linear.tex", "w").write("\n".join(L) + "\n")
 
+    # ---- the cases, from cases.py: which set each belongs to and what it was used for ----
+    sets = [("train", "Training", "fitting coefficients and weights"), ("val", "Validation", "choosing between variants"),
+            ("public", "Public", "scoring only (the sprint's problems)"), ("hidden", "Held-out", "scoring only (made after the closures)")]
+    L = [r"\begin{tabular}{|l|l|c|c|c|c|c|l|l|}", r"\hline",
+         r"\textbf{Set} & \textbf{Case} & $T_c$ & $T_h$ & $p$ & $H_0$ & $\nu_0$ & \textbf{Field} & \textbf{Used for}\\", r"\hline"]
+    for g, lab, use in sets:
+        tags = cases.GROUPS[g]
+        for i, t in enumerate(tags):
+            P = cases.params(t)
+            L.append((f"{lab} ({len(tags)})" if i == 0 else "") + " & " + r"\texttt{" + t.replace("_", r"\_") + "} & "
+                     + " & ".join(f"{P[k]:g}" for k in ("Tc", "Th", "pw", "H0", "nu0"))
+                     + " & " + ("Poisson" if P["field"] == "poisson" else "none") + " & " + (use if i == 0 else "") + r"\\")
+            L.append(r"\hline" if i == len(tags) - 1 else r"\cline{2-8}")
+    L.append(r"\end{tabular}")
+    open(F + "closure_cases.tex", "w").write("\n".join(L) + "\n")
+    M_cases = {f"n{lab.replace('-', '')}": str(len(cases.GROUPS[g])) for g, lab, _ in sets}
+
     # ---- 5. numbers quoted in the text ----
     kn = json.load(open("entries/p4_inloop_params.json"))["knobs"]
     ratio = lambda a, b, tags: mean(a, tags, "post_100")/mean(b, tags, "post_100")
@@ -391,11 +408,12 @@ def build():
     M["kernelFieldRatioA"], M["kernelFieldRatioB"] = f"{fr('LearnedAB2'):.1f}", f"{fr('MLPAB2_ens'):.1f}"
     chain = ["ChainClosure", "ChainBurnett", "DepthSrc", "Chain5", "Dyn4", "Lin6", "Chain5T"]
     M["chainFieldLo"], M["chainFieldHi"] = f"{min(fr(n) for n in chain):.1f}", f"{max(fr(n) for n in chain):.1f}"
+    M.update(M_cases)
     out = "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in M.items())
     out += "".join(f"\\expandafter\\def\\csname sl{k}\\endcsname{{{v}}}\n" for k, v in SL.items())
-    # the baselines' public scores, "Poisson / field-free", for the one-slide comparison
+    # public scores, "Poisson / field-free", for the side-by-side comparison slides
     for n, _, r in allrows:
-        if n in base:
+        if n in base or n in [k for k, _, _ in ROWS]:
             out += f"\\expandafter\\def\\csname blq{n}\\endcsname{{{both(r, 'Public', 'apriori_mean')}}}\n"
             out += f"\\expandafter\\def\\csname blT{n}\\endcsname{{{both(r, 'Public', 'post_100')}}}\n"
     open(F + "closure_numbers.tex", "w").write(out)
