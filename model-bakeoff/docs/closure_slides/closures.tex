@@ -21,6 +21,8 @@
 \newcommand{\framescore}{}
 \newcommand{\setscore}[1]{\gdef\framescore{\csname sl#1\endcsname.}}
 \newcommand{\clearscore}{\gdef\framescore{}}
+\newcommand{\bl}[2]{\csname bl#1#2\endcsname}
+\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
 \setbeamertemplate{footline}{\hspace{1.2em}{\scriptsize\color{accent}\framescore}\hfill{\scriptsize\color{gray}TEMPEST sprint\quad\insertframenumber}\hspace{1.2em}\vspace{0.6em}}
 \definecolor{accent}{HTML}{2A78D6}
 \definecolor{warm}{HTML}{EB6834}
@@ -73,82 +75,34 @@ only term they do not determine:
       Every closure is scored on both.
 \item Mean free path: $\lmfp=\sqrt{T}/\nu\propto T^2/n$. In the public hot spot
       $\lmfp/L_T\approx 6$ in the core and $\ll 1$ in the cold plasma.
-\item Baselines from the sprint deck: Fourier, flux-limited, a linear kernel, Grad's
-      4-moment system. None gets $T$ to better than about 20\%.
+\item Scores: a priori, the error in $q$ with the closure fed the kinetic truth; a
+      posteriori, the error in $T$ at $t=100$ from the closed fluid run. Both on the two
+      public problems and on three held-out cases.
 \end{itemize}
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
-\begin{frame}{What $f$ is}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.44\textwidth}
-$f(x,v,t)$ is the electron distribution function. $f\,dx\,dv$ is the number of electrons
-within $dx$ of $x$ moving with velocity within $dv$ of $v$.
-
-\smallskip
-At each $x$ it is a histogram of velocities. The fluid variables summarize it:
-\begin{itemize}
-\item $n=\int f\,dv$: its area;
-\item $u$: its mean;
-\item $T$: its variance;
-\item $q=\tfrac12\int(v-u)^3f\,dv$: its skewness.
-\end{itemize}
-
-\smallskip
-Collisions push $f$ toward a Maxwellian, a Gaussian in $v$ with the local $n,u,T$. A
-Maxwellian is symmetric, so it carries no heat: $q=0$.
-\end{column}
-\begin{column}{0.54\textwidth}
+\begin{frame}{Movie: the kinetic $f$ and what each closure implies, Poisson}
 \centering
-\includegraphics[width=0.9\textwidth]{closure_f.pdf}
+\animategraphics[controls,loop,poster=last,height=0.71\textheight]{5}{f_movie_poisson_frames/f-}{0}{50}
 
-\raggedright\small
-\begin{itemize}
-\item Core: symmetric, so $q\approx0$, but the tails are depleted. The fast electrons have left.
-\item Foot of the front (left of the core): a tail of fast electrons moving outward, $v<0$,
-      far above the Maxwellian. They came from the core, and they are the heat flux.
-\end{itemize}
-\end{column}
-\end{columns}
-
-\smallskip
-\textbf{The closure problem.} The kinetic code knows the whole histogram. A closure is given
-its area, mean and variance, and must supply its skewness.
+\raggedright\scriptsize\color{gray}
+Plays in Adobe Acrobat Reader: click the picture or use the buttons. $t=0$ to $100$ in steps of 2.
+Grey: kinetic $f(v)$ at three positions. Colours: Maxwellian plus the $q$ term, from each
+closure's own $n,u,T,q$: the three sprint baselines that run to the end, and our two best on
+the held-out cases. The closures are defined on the slides that follow. Same movie as a file: \texttt{figs/f\_movie\_poisson.gif}.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
-\begin{frame}{From the kinetic equation to the three moment equations}
-\textbf{Why these three.} Collisions conserve exactly $1$, $v$, $\tfrac12v^2$. So $n,u,T$ are
-the slow variables a fluid code evolves; every other part of $f$ is damped at rate $\ge3\nu$.
+\begin{frame}{Movie: the kinetic $f$ and what each closure implies, field-free}
+\centering
+\animategraphics[controls,loop,poster=last,height=0.71\textheight]{5}{f_movie_none_frames/f-}{0}{50}
 
-\smallskip
-\textbf{How.} Multiply the kinetic equation by each and integrate over $v$, by parts in
-$\dd_v$. With $v=u+w$: $\int w f\,dv=0$, $\int w^2 f\,dv=p$, $\int w^3 f\,dv=2q$.
-
-\smallskip
-\small
-\begin{tabular}{@{}lccc@{}}
-\toprule
-Term & $\int(\cdot)\,dv$ & $\int v\,(\cdot)\,dv$ & $\int \tfrac12v^2(\cdot)\,dv$\\
-\midrule
-$\dd_t f$ & $\dd_t n$ & $\dd_t(nu)$ & $\dd_t\big(\tfrac12nu^2+\tfrac12p\big)$\\[2pt]
-$v\,\dd_x f$ & $\dd_x(nu)$ & $\dd_x(nu^2+p)$ & $\dd_x\big[(\tfrac12nu^2+\tfrac32p)\,u+q\big]$\\[2pt]
-$-E\,\dd_v f$ & $0$ & $nE$ & $nuE$\\[2pt]
-$\nu\,\dd_v\big[(v-u)f+T\,\dd_vf\big]$ & $0$ & $0$ & $-\nu\,(p-nT)=0$\\[2pt]
-$H\,\dd_v^2 f$ & $0$ & $0$ & $nH$\\
-\bottomrule
-\end{tabular}
-
-\normalsize
-\begin{itemize}
-\item \textbf{Each moment of the streaming term brings in the next moment.} $\int v^2f=nu^2+p$,
-      and $\int v^3f=nu^3+3up+2q$. This is where $q$ enters, and nothing fixes it.
-\item \textbf{Collisions drop out.} The energy moment gives $-\nu(p-nT)$, which is zero because
-      the $T$ in the operator is $p/n$ of the same $f$. In one velocity dimension there is no
-      stress either: $p=nT$ is a definition.
-\item \textbf{Pressure form.} Subtract $u\times$(momentum) from the energy equation and use
-      continuity: $\dd_tp+u\,\dd_xp+3p\,\dd_xu=-2\,\dd_xq+2nH$.
-\end{itemize}
+\raggedright\scriptsize\color{gray}
+Plays in Adobe Acrobat Reader: click the picture or use the buttons. $t=0$ to $100$ in steps of 2.
+Grey: kinetic $f(v)$ at three positions. Colours: Maxwellian plus the $q$ term, from each
+closure's own $n,u,T,q$: the three sprint baselines that run to the end, and our two best on
+the held-out cases. The closures are defined on the slides that follow. Same movie as a file: \texttt{figs/f\_movie\_none.gif}.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
@@ -197,106 +151,47 @@ one fixed $\lmfp$.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
-\setscore{Fourier}
-\begin{frame}{Baseline 1: Fourier's law}
-In the exact $q$ equation, drop the time derivative, the flow terms and $D$. What is left is a
-balance between the drive and collisional damping, $\tfrac32\,p\,\dd_xT=-3\nu q$:
-\[
-q_F=-\kappa_F\,\dd_xT,\qquad \kappa_F=\frac{nT}{2\nu}\;\propto\;T^{5/2}.
-\]
-\begin{itemize}
-\item \textbf{What it is.} The first-order Chapman--Enskog result. Local and instantaneous:
-      $q$ at $x$ depends only on $T$ and its gradient at $x$, now.
-\item \textbf{Where it holds.} $\lmfp/L_T\ll1$. It is the limit every other closure must recover.
-\item \textbf{Why it fails.} Nothing bounds it. On the true state of the public hot spot its
-      peak flux is about six times the true peak (sprint deck). The electrons that would have
-      to carry that flux do not exist.
-\item \textbf{In the solver.} It drains the core and spreads the front too far.
-\end{itemize}
-\end{frame}
-\clearscore
+\begin{frame}{The baselines side by side}
+\scriptsize\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}R{0.085\textwidth}R{0.27\textwidth}R{0.16\textwidth}R{0.185\textwidth}cc@{}}
+\toprule
+Closure & $q$ & What it keeps & What it misses & $q$ error & $T$ error\\
+\midrule
+Fourier & $q_F=-\kappa_F\,\dd_xT$,\quad $\kappa_F=\dfrac{nT}{2\nu}$
+  & Local balance of drive and damping. Exact for $\lmfp/L_T\ll1$.
+  & Any bound: its peak flux is about six times the true peak. Drains the core.
+  & \bl{q}{Fourier} & \bl{T}{Fourier}\\
+Flux-limited & $\dfrac{q_F}{1+|q_F|/(f\,q_{\rm fs})}$,\quad $f=0.1$,\newline $q_{\rm fs}=nT^{3/2}$
+  & Fourier, capped at a fraction of free streaming.
+  & Nonlocality; $f$ is tuned. Traps heat in the core.
+  & \bl{q}{FluxLimited} & \bl{T}{FluxLimited}\\
+Linear kernel, fixed $\lmfp$ & $\hat q(k)=\dfrac{\kappa(k\lmfp_{\rm ref})}{\kappa_F}\,\hat q_F(k)$
+  & The exact static nonlocal response of a uniform plasma.
+  & $\lmfp$ varies 100-fold across the hot spot. No memory, no flow.
+  & \bl{q}{FixedKernel} & \bl{T}{FixedKernel}\\
+Linear kernel, local $\lmfp$ (ours) & $\hat q(k)=\!\int\! K\big(|k|\lmfp(x')\big)$\newline\hspace*{2.6em}$\times\,q_F(x')\,e^{-ikx'}dx'$
+  & The same kernel; each source point uses its own $\lmfp$.
+  & Memory and flow. The localization is a choice, not derived.
+  & \bl{q}{LocalKernel} & \bl{T}{LocalKernel}\\
+Grad 4-moment & $\dd_t q+\dd_x(uq)+3q\,\dd_xu$\newline\hspace*{1.2em}$+\,\tfrac32\,p\,\dd_xT=-3\nu q$
+  & Memory and the flow terms, exactly.
+  & Coupling to higher modes ($D=0$). Rings at $k\lmfp\gtrsim1$, loses realizability.
+  & \bl{q}{Grad4} & fails at $t\approx8$\\
+\bottomrule
+\end{tabular}
 
-% ---------------------------------------------------------------------------------------
-\setscore{FluxLimited}
-\begin{frame}{Baseline 2: flux-limited Fourier}
-Cap Fourier's flux at a fraction $f$ of the free-streaming flux $q_{\rm fs}=nT^{3/2}$, with a
-harmonic mean:
-\[
-q=\frac{q_F}{1+|q_F|/(f\,q_{\rm fs})},\qquad f=0.1 .
-\]
-\begin{itemize}
-\item \textbf{Limits.} $q\to q_F$ where $|q_F|\ll f\,q_{\rm fs}$, and $|q|\to f\,q_{\rm fs}$ where
-      Fourier overshoots.
-\item \textbf{What it fixes.} The magnitude. It has the best a priori $q$ of the sprint baselines.
-\item \textbf{What it does not.} It is still local. It cannot put heat ahead of the front,
-      where the fast electrons actually deposit it. And $f$ is tuned, not derived.
-\item \textbf{In the solver.} It traps heat: the core runs too hot and the front too steep.
-      Its temperature error is worse than Fourier's, the sprint's rank flip.
-\end{itemize}
-\end{frame}
-\clearscore
+\vspace{0.4em}
+\raggedright
+Scores are on the two public problems, Poisson / field-free. $T$ error: a posteriori at $t=100$; Grad's runs stop at $t=\gradFailP$ and \gradFailN. $q$ error: a priori, mean over
+$t=10,25,50,100$ with the closure fed the kinetic truth (Grad's $q$ is integrated along the
+truth history). The first three and Grad are the sprint's baselines. $\kappa(k)$: static
+response of the Hermite chain. $\lmfp_{\rm ref}$: mean free path of the mean initial state.
 
-% ---------------------------------------------------------------------------------------
-\setscore{FixedKernel}
-\begin{frame}{Baseline 3: linear kernel with one mean free path}
-Multiply Fourier's flux, mode by mode, by the exact static response of the Hermite chain:
-\[
-\hat q(k)=\frac{\kappa(k\lmfp_{\rm ref})}{\kappa_F}\;\hat q_F(k),\qquad
-\frac{\kappa}{\kappa_F}=\frac{i\sqrt3\,\nu}{k}\,R_3 .
-\]
-$\lmfp_{\rm ref}$ is the mean free path of the mean initial state. This is the idea behind the
-LMV and SNB models: spread the local flux with a kernel.
-\begin{itemize}
-\item \textbf{Where it is exact.} A small, static perturbation of a uniform plasma.
-\item \textbf{Why it fails here.} $\lmfp\propto T^2$ varies by a factor of 100 across the hot
-      spot, so one $\lmfp_{\rm ref}$ is wrong almost everywhere.
-\item \textbf{What else is missing.} Memory and flow: $q$ responds instantly to $T$.
-\item \textbf{In the solver.} Barely better than Fourier.
-\end{itemize}
+\smallskip
+{\footnotesize \textbf{Where the new closures start.} The chain closure is Grad's equation with
+the dropped term $D$ restored.}
 \end{frame}
-\clearscore
-
-% ---------------------------------------------------------------------------------------
-\setscore{LocalKernel}
-\begin{frame}{Baseline 4: linear kernel with the local mean free path}
-The same kernel, but each source point spreads its own Fourier flux over its own mean free
-path:
-\[
-\hat q(k)=\int K\big(|k|\,\lmfp(x')\big)\,q_F(x')\,e^{-ikx'}\,dx',\qquad K=\frac{\kappa}{\kappa_F} .
-\]
-\begin{itemize}
-\item \textbf{Limits.} The fixed kernel when $\lmfp$ is uniform; Fourier as $k\lmfp\to0$.
-\item \textbf{Why it was added.} It separates two defects of baseline 3: the wrong $\lmfp$, and
-      the lack of memory. This closure fixes only the first.
-\item \textbf{Result.} About half of Fourier's temperature error. So the local $\lmfp$ matters,
-      and it is not enough.
-\item \textbf{A choice, not a derivation.} Source-point $\lmfp$ is one way to localize a kernel.
-      Study m2 derives what the kinetic equation actually gives.
-\end{itemize}
-\end{frame}
-\clearscore
-
-% ---------------------------------------------------------------------------------------
-\setscore{Grad4}
-\begin{frame}{Baseline 5: Grad's 4-moment system}
-Carry $q$ as a field and evolve it with its exact equation, with the fourth moment set to its
-Maxwellian value, $D=0$:
-\[
-\dd_t q + \dd_x(uq) + 3q\,\dd_x u + \tfrac32\,p\,\dd_x T = -3\nu q .
-\]
-This is the Hermite expansion cut after $c_3$.
-\begin{itemize}
-\item \textbf{What it has.} Memory and the flow terms, exactly.
-\item \textbf{What it lacks.} Any coupling to the modes above. Its static limit is Fourier at
-      every $k$, so nothing damps $q$ when $k\lmfp\gtrsim1$: it overshoots and rings.
-\item \textbf{In the solver.} It loses realizability. $q/(p\,v_t)$ runs past 15 where the truth
-      stays below 0.45 (sprint deck), and the run stops.
-\item \textbf{Why it matters here.} The chain closure is this equation with one term
-      restored.
-\end{itemize}
-\end{frame}
-\clearscore
-
 
 % ---------------------------------------------------------------------------------------
 \setscore{ChainClosure}
@@ -902,28 +797,6 @@ Same cases and sources as the previous slide.
 \item Fourier's error is spread over the whole profile. The other closures' errors are
       concentrated at the two fronts.
 \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------------------------------
-\begin{frame}{Movie: the kinetic $f$ and what each closure implies, Poisson}
-\centering
-\animategraphics[controls,loop,poster=last,height=0.74\textheight]{5}{f_movie_poisson_frames/f-}{0}{50}
-
-\raggedright\scriptsize\color{gray}
-Plays in Adobe Acrobat Reader: click the picture or use the buttons. $t=0$ to $100$ in steps of 2.
-Grey: kinetic $f(v)$ at three positions. Colours: Maxwellian plus the $q$ term, from each
-closure's own $n,u,T,q$. Same movie as a file: \texttt{figs/f\_movie\_poisson.gif}.
-\end{frame}
-
-% ---------------------------------------------------------------------------------------
-\begin{frame}{Movie: the kinetic $f$ and what each closure implies, field-free}
-\centering
-\animategraphics[controls,loop,poster=last,height=0.74\textheight]{5}{f_movie_none_frames/f-}{0}{50}
-
-\raggedright\scriptsize\color{gray}
-Plays in Adobe Acrobat Reader: click the picture or use the buttons. $t=0$ to $100$ in steps of 2.
-Grey: kinetic $f(v)$ at three positions. Colours: Maxwellian plus the $q$ term, from each
-closure's own $n,u,T,q$. Same movie as a file: \texttt{figs/f\_movie\_none.gif}.
 \end{frame}
 
 % ---------------------------------------------------------------------------------------

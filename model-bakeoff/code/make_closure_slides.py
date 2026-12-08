@@ -393,6 +393,11 @@ def build():
     M["chainFieldLo"], M["chainFieldHi"] = f"{min(fr(n) for n in chain):.1f}", f"{max(fr(n) for n in chain):.1f}"
     out = "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in M.items())
     out += "".join(f"\\expandafter\\def\\csname sl{k}\\endcsname{{{v}}}\n" for k, v in SL.items())
+    # the baselines' public scores, "Poisson / field-free", for the one-slide comparison
+    for n, _, r in allrows:
+        if n in base:
+            out += f"\\expandafter\\def\\csname blq{n}\\endcsname{{{both(r, 'Public', 'apriori_mean')}}}\n"
+            out += f"\\expandafter\\def\\csname blT{n}\\endcsname{{{both(r, 'Public', 'post_100')}}}\n"
     open(F + "closure_numbers.tex", "w").write(out)
 
     # ---- rerun against the consolidated record ----

@@ -14,8 +14,8 @@ shows that as it is.  The kinetic f is drawn as a histogram over the velocity ce
     python make_f_movie.py [field] [x1 x2 x3]       # build the movie from the saved run
 
 `run` steps vlb.VLB exactly as cases.py does (256 x 256, dt = 0.05), saves f every DT_FRAME,
-runs the named closures (default: Fourier ChainClosure Chain5T, names from
-entries/consolidated_2026-11-28/list.txt) in the 3-moment solver with the same output times,
+runs the named closures (default: Fourier ChainClosure Chain5T; names as in lift_f.py: the
+consolidated list, the sprint baselines FluxLimited, FixedKernel, Grad4, and colleagues') in the 3-moment solver with the same output times,
 and writes ../data/f_movie_<field>.pkl.  It prints the difference between its truth moments
 and the saved case file at t = 10, 25, 50, 100.  A closure run that fails stays in the file
 with its failure time, and its curves stop there.
@@ -31,6 +31,8 @@ DT_FRAME = 1.0
 FRAME_STEP = 2.0        # time between the stills written for the slides (played by the animate package)
 DEFAULT = ["Fourier", "ChainClosure", "Chain5T"]
 XS = [200.0, 150.0, 100.0]
+LABEL = {"FluxLimited": "Flux-limited", "FixedKernel": r"Kernel, fixed $\lambda$", "LocalKernel": r"Kernel, local $\lambda$",
+         "ChainClosure": "Chain closure", "DepthSrc": "Chain + depth kernel", "Chain5T": "5-moment chain, $T$ source"}
 COL = ["#d95f02", "#1b9e77", "#7570b3", "#e7298a", "#66a61e"]
 
 
@@ -42,7 +44,8 @@ def run(field, names):
     import harness as H, cases
     from vlb import VLB
     from moments3 import Grid, a_priori
-    spec = {os.path.basename(s).split(":")[1]: s for s in open(CONS + "list.txt").read().split()}
+    from lift_f import specs
+    spec = specs()            # the consolidated list, the sprint baselines and colleagues' entries
     tag = f"public_{field}"; P = cases.params(tag); T0, heat = H.problem(P)
     Nx, Nv, dt = cases.NX, cases.NV, cases.DT
     s = VLB(P["L"], Nx, Nv, P["vmax"], nu0=P["nu0"], nu_model="coulomb", field=P["field"], heating=heat)
@@ -116,7 +119,7 @@ def build(field, xs):
     lT = {"truth": aT.plot(x, tr["T"][0], "k", lw=2, label="kinetic")[0]}
     lq = {"truth": aq.plot(x, tr["q"][0], "k", lw=2)[0]}
     for c, nm in zip(COL, names):
-        lT[nm] = aT.plot(x, fl[nm]["T"][0], color=c, lw=1.3, label=nm)[0]
+        lT[nm] = aT.plot(x, fl[nm]["T"][0], color=c, lw=1.3, label=LABEL.get(nm, nm))[0]
         lq[nm] = aq.plot(x, fl[nm]["q"][0], color=c, lw=1.3)[0]
     for a, key, lab in ((aT, "T", "$T$"), (aq, "q", "$q$")):
         lo = min(np.nanmin(tr[key]), *[np.nanmin(fl[n][key]) for n in names])
