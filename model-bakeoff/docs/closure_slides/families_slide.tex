@@ -1,0 +1,50 @@
+% families_slide.tex -- the "Two families of closures" slide, for closures.tex
+%
+% 1) Add this line to the preamble, after the \definecolor lines for accent and warm
+%    (violet is a standard xcolor colour):
+\colorlet{famA}{accent}\colorlet{famH}{warm}\colorlet{famB}{violet}
+%
+% 2) Paste the block below right after the \end{frame} of
+%    "From one Fourier mode to a non-uniform plasma" (slide 11), before "Four approximations".
+%    The braces and the footline line keep this slide unnumbered, so slides 12 to 45 keep their numbers.
+%    It uses \heldChainFiveT, \heldTuned and \heldHybrid from figs/closure_numbers.tex,
+%    which the preamble already inputs. The other numbers on the slide are typed in.
+%
+{\setbeamertemplate{footline}{\hfill{\scriptsize\color{gray}TEMPEST sprint}\hspace{1.2em}\vspace{0.6em}}
+\begin{frame}[noframenumbering]{Two families of closures, and the hybrids between them}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.32\textwidth}
+{\color{famA}\textbf{Family 1: derived from the Hermite chain}}\par\smallskip
+\footnotesize Evolve $q$ with its exact equation and close the Hermite chain one or more rungs higher,
+using the chain's exact linear response. Nothing is fitted.$^\dagger$\par\smallskip
+Chain closure; + second-order source; + depth kernel; 5-moment chain; dynamic chain, $J=4$ and $J=6$;
+5-moment chain, $T$ source. Studies \texttt{m1}--\texttt{m4}, seven closures.\par\smallskip
+\textbf{Best held-out $T$ at $t=100$:} \heldChainFiveT.
+\end{column}
+\begin{column}{0.32\textwidth}
+{\color{famH}\textbf{Hybrids: the chain form with fitted coefficients}}\par\smallskip
+\footnotesize Start from the chain closure or the 5-moment chain, add a few terms, and fit two or three
+coefficients on the training cases with the fluid solver in the loop.\par\smallskip
+Chain + 3 knobs (\texttt{p4}); hybrid chain (\texttt{p2}).\par\smallskip
+\textbf{Held-out $T$ at $t=100$:} \heldTuned\ and \heldHybrid.
+\end{column}
+\begin{column}{0.32\textwidth}
+{\color{famB}\textbf{Family 2: learned by ML}}\par\smallskip
+\footnotesize Learn the closure from data: a local network inside the exact $q$ equation (435 weights),
+or a kernel with a learned shape that carries no field (42 coefficients, then an 817-weight network).\par\smallskip
+Local neural closure (\texttt{p1}); stateless learned kernel, and the same plus an MLP (\texttt{p3}).\par\smallskip
+\textbf{Held-out $T$ at $t=100$:} 0.037, 0.079, 0.081. Best a priori $q$.
+\end{column}
+\end{columns}
+
+\vfill
+\footnotesize
+\textbf{Baselines:} Fourier, flux-limited Fourier, the linear kernels with fixed and local $\lambda$, Grad's 4-moment closure
+(held-out $T$: 0.245 for Fourier). \textbf{Colleague entries:} Promislow's quasi-steady closure, and Burnett and Tang's
+recurrent neural operator, an ML closure that is not scored here. The same colours mark the groups in the tables.
+
+\vspace{0.3em}
+{\scriptsize\color{gray}$\dagger$~One exception: the 5-moment chain with the $T$ source keeps a selective truncation chosen on the training cases.}
+\end{frame}
+}
