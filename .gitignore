@@ -59,6 +59,18 @@ model-bakeoff/docs/report/*.run.xml
 model-bakeoff/docs/report/*.synctex.gz
 model-bakeoff/docs/report/*.toc
 model-bakeoff/docs/report/main.pdf
+model-bakeoff/docs/closure_slides/*.aux
+model-bakeoff/docs/closure_slides/*.bbl
+model-bakeoff/docs/closure_slides/*.blg
+model-bakeoff/docs/closure_slides/*.fdb_latexmk
+model-bakeoff/docs/closure_slides/*.fls
+model-bakeoff/docs/closure_slides/*.log
+model-bakeoff/docs/closure_slides/*.nav
+model-bakeoff/docs/closure_slides/*.out
+model-bakeoff/docs/closure_slides/*.snm
+model-bakeoff/docs/closure_slides/*.synctex.gz
+model-bakeoff/docs/closure_slides/*.toc
+model-bakeoff/docs/closure_slides/*.vrb
 
 # Generated LaTeX build products in reference bundles
 shared/references/*.aux
