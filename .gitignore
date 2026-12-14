@@ -107,3 +107,9 @@ shared/scripts/landau_closure/cache/
 # mdtrack: example output and the delivery archive are regenerated or kept locally
 burton-sprint/mdtrack/example_output/
 burton-sprint/mdtrack.zip
+
+# 14 December TEMPEST talk: only the slides and their figures are tracked.
+# The LaTeX source carries private speaker notes, and the build files carry local paths.
+shared/presentations/talk_overleaf/*
+!shared/presentations/talk_overleaf/talk.pdf
+!shared/presentations/talk_overleaf/figures/

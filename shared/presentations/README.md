@@ -26,3 +26,12 @@ workstreams, the tracking scorecard, the schedule, and which tasks to hand
 to agents. The workstreams and schedule in the deck are proposals; they are
 reflected, marked as such, in `burton-sprint/docs/SPRINT_PLAN.md` as revised
 on 2026-11-23.
+
+## TEMPEST Monday meeting member talk, 14 December 2026
+
+`talk_overleaf/talk.pdf` is the 16-slide member talk "AI as glue: data, AI/ML
+and theory in TEMPEST" (13 slides and 3 backups), with its figures in
+`talk_overleaf/figures/`. The closure numbers on the slides come from the
+saved sprint output in `model-bakeoff/` (`make_closure_slides.py`,
+`time_closures.py` and `lift_f.py`). The LaTeX source and speaker notes are
+kept locally and are not in the repository.
