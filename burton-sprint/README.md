@@ -63,3 +63,7 @@ git-ignored. Check that you can open the folder in a browser.
 
 See "Open items from the kickoff" and "Still owed by the lab" in the sprint
 plan.
+
+## Sprint 1 results (particle tracking)
+
+Sprint 1 (particle tracking): the code and results are in the private repository `JunlinYuan/tempest-ai-sprint-share`; ask Junlin Yuan for access.
