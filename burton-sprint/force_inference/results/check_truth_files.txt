@@ -1,0 +1,4 @@
+formula at traj.npz positions vs traj.npz f_pair:        rel. diff 0.022
+formula at case_truth.npz positions vs its f_pair:       rel. diff 0.317
+case_truth f_pair vs traj f_pair at the same instant:    rel. diff 0.288
+case_truth f_pair vs mean of traj f_pair over the 20 samples ending at that instant: rel. diff 0.000
