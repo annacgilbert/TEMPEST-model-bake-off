@@ -1,0 +1,4 @@
+Written 2026-12-29 before any batch run was scored. Tool settings frozen: code/setups/proposed/run_1001.toml, nothing refitted.
+Nominal 3 s videos, mean over runs: height error <= 4.3 um; wrong links <= 0.5; broken links <= 0.5; acceleration error <= 0.015 m/s2.
+Forces: weak-form charges pair-force error on tool tracks within 0.01 of the error on true positions.
+Harder conditions: same measures, reported as degradation, no pass mark.

@@ -1,11 +1,15 @@
 """Weak-form force inference (Algorithm 1 of the force-inference note) on simulated 15-particle runs.
 
-Usage:  python3 force_check.py <data_dir> <out.json>
+Usage:  python3 force_check.py <data_dir> <out.json> [<extra_tracks_dir>]
 <data_dir> is the data/ folder of github.com/JunlinYuan/tempest-ai-sprint-share (runs 1001-1008).
+<extra_tracks_dir>, if given, holds more track sets as <name>/run_<r>/kinematics.npz in the same format
+(for example Zhicheng's corrected lab-pipeline tracks, converted with that repository's tools).
 
 Model for the sideways (x, y) force on particle i of size class s:
     m a_i = c_s - k_s x_i + w_s (z^ cross x_i) - gamma_s m v_i + sum_j pair(i, j)
-Two pair bases are compared:
+Three pair bases are compared:
+  radial   a reciprocal central force: screened-charge kernels and hat functions of the 3D distance, along the
+           line of centres, per unordered class pair (51 columns). No wake and no height dependence;
   tensor   hat functions in sideways separation x hat functions in height difference x {1, mean height},
            per ordered class pair (864 columns);
   charges  screened point charges: a charge at j and a softened wake charge a distance h below j, on generic
@@ -13,8 +17,9 @@ Two pair bases are compared:
            per ordered class pair (144 columns).
 Scoring is leave-one-run-out. The fitted law is evaluated at the TRUE positions of the held-out run and compared
 with the simulator's instantaneous forces from traj.npz (not case_truth.npz, whose forces are sweep averages).
+"eqn" is the held-out misfit of the fitted equations themselves (it needs no true forces, but includes thermal noise).
 """
-import sys, json, numpy as np
+import sys, json, os, numpy as np
 
 RUNS = list(range(1001, 1009))
 H, STRIDE, QP = 8, 4, 4                    # test-function half-width (sweeps), window stride, power
@@ -71,7 +76,20 @@ def pair_charges(x, cls, zc):
     return np.stack(cols, -1)
 
 
-PAIR = {"tensor": pair_tensor, "charges": pair_charges}
+def pair_radial(x, cls, zc):
+    """Reciprocal central force: a function of 3D distance only, along the line of centres, per unordered class pair."""
+    N = x.shape[1]; d = x[:, :, None] - x[:, None]; ok = ~np.eye(N, dtype=bool)[None]
+    dh = np.where(ok[..., None], d[..., :2], 0.0); r = np.sqrt((d**2).sum(-1) + CORE**2)
+    ker = [np.exp(-r / l) * (1 / r + 1 / l) / r**2 for l in SCREEN] + list(np.moveaxis(hats(np.where(ok, r, 1e9), KR) / r[..., None], -1, 0))
+    cols = []
+    for K in ker:
+        for a, b in ((0, 0), (0, 1), (1, 1)):
+            m = (((cls[:, None] == a) & (cls[None, :] == b)) | ((cls[:, None] == b) & (cls[None, :] == a)))[None] * K
+            cols.append(np.einsum('tij,tijc->tic', m, dh))
+    return np.stack(cols, -1)
+
+
+PAIR = {"radial": pair_radial, "tensor": pair_tensor, "charges": pair_charges}
 
 
 def features(basis, x, cls, valid, zc):
@@ -135,9 +153,9 @@ def load_truth(data, r):
                 rms={k: float(np.sqrt(np.nanmean(J[k][1:, :, :2]**2))) for k in ("f_pair", "f_trap", "f_drag", "f_thermal")})
 
 
-def load_tracks(data, r, method, truth):
+def load_tracks(path, truth):
     """Tracker output. Size class and mass of each track are taken from the true particle it follows most."""
-    K = np.load(f"{data}/run_{r}/{method}/kinematics.npz"); x, val = K["x"], K["valid"].copy()
+    K = np.load(path); x, val = K["x"], K["valid"].copy()
     cls = np.zeros(x.shape[1], int); mass = np.ones(x.shape[1]); mixed = 0
     for j in range(x.shape[1]):
         vj = val[:, j]
@@ -155,13 +173,18 @@ def solve(A, b, lam):
 def rel(p, y): return float(np.sqrt(((p - y)**2).sum() / (y**2).sum()))
 
 
-def main(data, out_path):
+def main(data, out_path, extra_dir=None):
     truth = {r: load_truth(data, r) for r in RUNS}; zc = float(np.mean([truth[r]["x"][..., 2].mean() for r in RUNS]))
-    src = {r: dict(truth=truth[r], tool=load_tracks(data, r, "ours", truth[r]), lab=load_tracks(data, r, "lab", truth[r])) for r in RUNS}
+    src = {r: dict(truth=truth[r], tool=load_tracks(f"{data}/run_{r}/ours/kinematics.npz", truth[r]),
+                   lab=load_tracks(f"{data}/run_{r}/lab/kinematics.npz", truth[r])) for r in RUNS}
+    extra = sorted(d for d in os.listdir(extra_dir) if os.path.isdir(f"{extra_dir}/{d}")) if extra_dir else []
+    for e in extra:
+        for r in RUNS: src[r][e] = load_tracks(f"{extra_dir}/{e}/run_{r}/kinematics.npz", truth[r])
+    tracked = ["tool", "lab"] + extra
     for r in RUNS:
         xs = quad_smooth(truth[r]["x"]); src[r]["truth_smoothed"] = dict(truth[r], x=xs, valid=np.isfinite(xs).all(-1))
     rows = {}
-    for basis in ("tensor", "charges"):
+    for basis in PAIR:
         EV = {r: features(basis, truth[r]["x"], truth[r]["cls"], truth[r]["valid"], zc) for r in RUNS}
         def evaluate(th, r):
             fp = EV[r][..., NFIELD:] @ th[NFIELD:-2]; ff = EV[r][..., :NFIELD] @ th[:NFIELD]; tp, tf = truth[r]["f_pair"], truth[r]["f_field"]
@@ -172,37 +195,42 @@ def main(data, out_path):
             for test in RUNS:
                 tr = [r for r in RUNS if r != test]; fit, val = tr[:-1], tr[-1]
                 best = min(LAMS, key=lambda l: evaluate(solve(*cat(fit), l)[0], val)["total"])   # ridge chosen on a training run
-                th, ev = solve(*cat(tr), best); per.append(evaluate(th, test)); lam_used.append(best)
+                th, ev = solve(*cat(tr), best); per.append(dict(evaluate(th, test), eqn=rel(blk[test][0] @ th, blk[test][1]))); lam_used.append(best)
                 gam.append(th[-2:].tolist()); weak.append(int((ev < 1e-8 * ev[-1]).sum()))
             agg = {k: [float(np.mean([o[k] for o in per])), float(np.std([o[k] for o in per]) / np.sqrt(len(per)))] for k in per[0]}
             rows[f"{basis} | {name}"] = dict(mean_se=agg, per_run=per, ridge=lam_used, drag_mean=np.mean(gam, 0).tolist(),
                                              n_equations=int(sum(len(blk[r][1]) for r in RUNS)), n_columns=int(blk[RUNS[0]][0].shape[1]),
                                              near_null_directions=weak)
             print(f"{basis:8s} {name:42s} pair {agg['pair'][0]:.3f}+-{agg['pair'][1]:.3f}  net {agg['net'][0]:.3f}+-{agg['net'][1]:.3f}  "
-                  f"field {agg['field'][0]:.3f}  drag {np.round(np.mean(gam, 0), 3).tolist()}  ridge {lam_used}", flush=True)
+                  f"field {agg['field'][0]:.3f}  eqn {agg['eqn'][0]:.4f}  drag {np.round(np.mean(gam, 0), 3).tolist()}  ridge {lam_used}", flush=True)
         def direct(r):
             A = np.concatenate([EV[r].reshape(-1, EV[r].shape[-1]), np.zeros((EV[r][..., 0].size, 2))], 1)
             return A, (truth[r]["f_pair"] + truth[r]["f_field"]).reshape(-1)
         cv("direct fit to true forces", direct)
-        for s in ("truth", "truth_smoothed", "tool", "lab"):
+        for s in ["truth", "truth_smoothed"] + tracked:
             cv(f"weak form, {s}", lambda r, s=s: weak_rows(basis, src[r][s], zc))
-        for s in ("tool", "lab"):
+        for s in tracked:
             cv(f"smoothed accelerations, {s}", lambda r, s=s: accel_rows(basis, src[r][s], zc))
     paired = {}
     def diff(a, b, k="pair"):
         d = np.array([x[k] - y[k] for x, y in zip(rows[a]["per_run"], rows[b]["per_run"])])
-        paired[f"{a}  minus  {b}"] = dict(mean=float(d.mean()), se=float(d.std() / np.sqrt(len(d))), runs_higher=int((d > 0).sum()))
-    for bs in ("tensor", "charges"):
+        paired[f"{a}  minus  {b}" + ("" if k == "pair" else f"  [{k}]")] = dict(mean=float(d.mean()), se=float(d.std() / np.sqrt(len(d))), runs_higher=int((d > 0).sum()))
+    for bs in PAIR:
         diff(f"{bs} | weak form, tool", f"{bs} | weak form, truth"); diff(f"{bs} | weak form, lab", f"{bs} | weak form, tool")
         diff(f"{bs} | smoothed accelerations, tool", f"{bs} | weak form, tool")
+        for e in extra:
+            for o in ("tool", "lab") + tuple(x for x in extra if x < e): diff(f"{bs} | weak form, {e}", f"{bs} | weak form, {o}")
     for s in ("truth", "tool", "lab"): diff(f"charges | weak form, {s}", f"tensor | weak form, {s}")
+    for s in ("direct fit to true forces", "weak form, truth", "weak form, tool"):
+        diff(f"radial | {s}", f"charges | {s}"); diff(f"radial | {s}", f"charges | {s}", "net")
+    for s in tracked + ["truth"]: diff(f"radial | weak form, {s}", f"charges | weak form, {s}", "eqn")
     for k, v in paired.items(): print(f"{k}: {v['mean']:+.3f} +- {v['se']:.3f} (higher in {v['runs_higher']}/8)")
     json.dump(dict(rows=rows, paired_pair_error_differences=paired, force_rms_run_1001=truth[1001]["rms"],
-                   mixed_identity_tracks={r: {m: src[r][m]["mixed_identity_tracks"] for m in ("tool", "lab")} for r in RUNS},
+                   mixed_identity_tracks={r: {m: src[r][m]["mixed_identity_tracks"] for m in tracked} for r in RUNS},
                    settings=dict(H=H, STRIDE=STRIDE, QP=QP, LAMS=LAMS, KR=KR.tolist(), KZ=KZ.tolist(), SCREEN=SCREEN.tolist(),
                                  WAKE_H=WAKE_H.tolist(), WAKE_SCREEN=WAKE_SCREEN.tolist(), CORE=CORE, WAKE_CORE=WAKE_CORE)),
               open(out_path, "w"), indent=1)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:4])
